@@ -1,5 +1,5 @@
 /*
- * translate.js - Dịch nội dung sách từ ngôn ngữ khác sang tiếng Việt.
+ * translate.js - Dịch nội dung sách từ ngôn ngữ khác sang tiếng Việt & tóm tắt AI.
  *
  * Hỗ trợ 3 nguồn dịch:
  * 1) Google Dịch miễn phí (không cần API key): translate.googleapis.com
@@ -77,38 +77,56 @@
   }
 
   /* ---------- API AI tương thích OpenAI ---------- */
-  function aiTranslate(text, src, opts) {
+  function aiChat(messages, opts, temp) {
     var base = ((opts && opts.trApiBase) || 'https://api.openai.com/v1').replace(/\/+$/, '');
     var headers = { 'Content-Type': 'application/json' };
     if (opts && opts.trApiKey) headers.Authorization = 'Bearer ' + opts.trApiKey;
     var model = (opts && opts.trApiModel) || 'gpt-4o-mini';
-    var srcLabel = src && src !== 'auto' ? src : 'ngôn ngữ gốc';
-    var sysPrompt = 'Bạn là dịch giả sách văn học chuyên nghiệp. Hãy dịch chính xác, tự nhiên, đúng văn phong đọc sách từ '
-      + srcLabel + ' sang tiếng Việt. Chỉ trả về bản dịch tiếng Việt, không giải thích thêm.';
 
     return fetch(base + '/chat/completions', {
       method: 'POST',
       headers: headers,
       body: JSON.stringify({
         model: model,
-        temperature: 0.2,
-        messages: [
-          { role: 'system', content: sysPrompt },
-          { role: 'user', content: text }
-        ]
+        temperature: temp != null ? temp : 0.2,
+        messages: messages
       })
     }).then(function (r) {
       if (!r.ok) {
         return r.text().then(function (t) {
-          throw new Error('API dịch trả về lỗi ' + r.status + ': ' + t.slice(0, 140));
+          throw new Error('API trả về lỗi ' + r.status + ': ' + t.slice(0, 140));
         });
       }
       return r.json();
     }).then(function (data) {
       var out = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      if (!out) throw new Error('API AI không trả về nội dung bản dịch.');
+      if (!out) throw new Error('API AI không trả về nội dung.');
       return out.trim();
     });
+  }
+
+  function aiTranslate(text, src, opts) {
+    var srcLabel = src && src !== 'auto' ? src : 'ngôn ngữ gốc';
+    var sysPrompt = 'Bạn là dịch giả sách văn học chuyên nghiệp. Hãy dịch chính xác, tự nhiên, đúng văn phong đọc sách từ '
+      + srcLabel + ' sang tiếng Việt. Chỉ trả về bản dịch tiếng Việt, không giải thích thêm.';
+    return aiChat([
+      { role: 'system', content: sysPrompt },
+      { role: 'user', content: text }
+    ], opts, 0.2);
+  }
+
+  function summarize(text, title, opts) {
+    if (!opts || (!opts.trApiKey && !opts.trApiBase)) {
+      return Promise.reject(new Error('Chưa cấu hình API AI để tóm tắt. Mở Tùy chỉnh > Dịch sang tiếng Việt, nhập Địa chỉ/Khóa API AI (OpenAI, Gemini, DeepSeek hoặc Ollama local).'));
+    }
+    var snippet = String(text || '').trim().slice(0, 12000);
+    if (!snippet) return Promise.reject(new Error('Chưa có nội dung để tóm tắt.'));
+    var sysPrompt = 'Bạn là trợ lý đọc sách. Hãy tóm tắt ngắn gọn bằng tiếng Việt (3–5 ý chính, dưới 180 từ) để người đọc nhớ lại bối cảnh câu chuyện hoặc ý chính vừa đọc. Không thêm lời mở đầu rườm rà.';
+    var userMsg = (title ? 'Tiêu đề: ' + title + '\n\n' : '') + snippet;
+    return aiChat([
+      { role: 'system', content: sysPrompt },
+      { role: 'user', content: userMsg }
+    ], opts, 0.3);
   }
 
   function translateText(text, opts) {
@@ -138,6 +156,7 @@
   window.Translator = {
     languages: LANGUAGES,
     translate: translateText,
+    summarize: summarize,
     clearCache: clearCache
   };
 })();

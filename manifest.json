@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Máy đọc ebook",
-  "version": "1.2.0",
-  "description": "Đọc sách EPUB, TXT, HTML, Markdown dạng sách mở hai trang, hỗ trợ dịch sang tiếng Việt và đọc to tiếng Việt (giọng thiết bị, API TTS tương thích OpenAI, Piper offline).",
+  "version": "1.5.1",
+  "description": "Đọc đa định dạng (PDF, EPUB, DOCX, ODT, FB2, RTF, TXT, MD, HTML, SRT, VTT, CSV, JSON, ZIP) dạng sách mở hai trang, side panel hợp nhất, tủ sách, dịch tiếng Việt và đọc to.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -20,7 +20,8 @@
     "service_worker": "background.js"
   },
   "permissions": [
-    "storage"
+    "storage",
+    "contextMenus"
   ],
   "host_permissions": [
     "https://huggingface.co/*",
