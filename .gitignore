@@ -1,0 +1,9 @@
+# Hệ điều hành / trình soạn thảo
+Thumbs.db
+.DS_Store
+desktop.ini
+*.log
+*.bak
+*.tmp
+.vscode/
+.idea/
