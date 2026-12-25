@@ -129,6 +129,133 @@
     ], opts, 0.3);
   }
 
+  /* ---------- Tóm tắt trích xuất offline (không cần AI, không tốn mạng) ---------- */
+  var STOPWORDS = new Set([
+    // Vietnamese
+    'va','cua','la','co','nhung','cac','mot','trong','duoc','cho','voi','khong','nay','kia','do','day',
+    'thi','ma','lai','nhu','tu','den','ve','ra','vao','len','xuong','di','khi','nen','vi','neu','hay',
+    'hoac','nhung','song','rat','hon','nhat','cung','se','da','dang','tung','chua','con','nua','nhieu',
+    'it','tat','ca','moi','nguoi','minh','toi','ban','anh','chi','em','ong','ba','han','no','ho','chung',
+    'và','của','là','có','những','các','một','trong','được','cho','với','không','này','kia','đó','đây',
+    'thì','mà','lại','như','từ','đến','về','vào','lên','xuống','đi','khi','nên','vì','nếu','hay',
+    'hoặc','nhưng','rất','hơn','nhất','cũng','sẽ','đã','đang','từng','chưa','còn','nữa','nhiều','ít',
+    'tất','cả','mọi','người','mình','tôi','bạn','chị','ông','bà','hắn','nó','họ','chúng','như','bằng',
+    'bị','ở','tại','theo','sau','trước','trên','dưới','giữa','ngoài','như','thế','nào','sao','để','đều',
+    // English
+    'the','and','for','that','this','with','from','are','was','were','have','has','had','not','but',
+    'you','your','they','them','their','there','what','when','where','which','who','will','would',
+    'could','should','can','may','might','been','being','into','onto','over','under','about','after',
+    'before','between','through','during','without','again','further','then','once','here','only','very',
+    'also','just','more','most','some','such','than','too','out','off','down','her','his','she','him'
+  ]);
+
+  function tokenizeWords(text) {
+    var m = String(text || '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu);
+    if (!m) return [];
+    return m.filter(function (w) { return !STOPWORDS.has(w); });
+  }
+
+  function splitParaSentences(para) {
+    var clean = String(para || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    var parts = clean.match(/[^.!?…]+[.!?…]+(?:\s+|$)|[^.!?…]+$/g) || [clean];
+    return parts.map(function (s) { return s.trim(); }).filter(function (s) { return s.length >= 16; });
+  }
+
+  function jaccard(setA, setB) {
+    if (!setA.size || !setB.size) return 0;
+    var inter = 0;
+    setA.forEach(function (v) { if (setB.has(v)) inter++; });
+    return inter / (setA.size + setB.size - inter);
+  }
+
+  function summarizeOffline(text, title, maxSentences) {
+    var limit = Math.max(3, Math.min(8, maxSentences || 5));
+    var paras = String(text || '').split(/\n{2,}|\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var items = [];
+    paras.forEach(function (p, pi) {
+      var sents = splitParaSentences(p);
+      sents.forEach(function (s, si) {
+        items.push({ text: s, paraIdx: pi, sentInPara: si, order: items.length, words: tokenizeWords(s) });
+      });
+    });
+
+    if (!items.length) return 'Chưa có đủ nội dung để tóm tắt.';
+    if (items.length <= limit) {
+      return items.map(function (it) { return '• ' + it.text; }).join('\n\n')
+        + '\n\n— Tóm tắt nhanh offline (giữ toàn bộ ' + items.length + ' câu chính, không cần AI).';
+    }
+
+    var freq = Object.create(null);
+    var maxFreq = 1;
+    items.forEach(function (it) {
+      it.words.forEach(function (w) {
+        freq[w] = (freq[w] || 0) + 1;
+        if (freq[w] > maxFreq) maxFreq = freq[w];
+      });
+    });
+
+    var titleWords = new Set(tokenizeWords(title || ''));
+    items.forEach(function (it) {
+      var wSet = new Set(it.words);
+      it.wSet = wSet;
+      if (!wSet.size) { it.score = 0; return; }
+
+      var sum = 0;
+      it.words.forEach(function (w) {
+        sum += freq[w] / maxFreq;
+        if (titleWords.has(w)) sum += 0.45;
+      });
+      var score = sum / Math.sqrt(it.words.length + 2);
+
+      // Ưu tiên nhẹ câu mở đầu chương và câu chủ đề đầu đoạn
+      if (it.order === 0) score *= 1.25;
+      else if (it.order === 1) score *= 1.12;
+      if (it.sentInPara === 0) score *= 1.12;
+
+      // Giảm điểm câu quá ngắn hoặc quá dài lê thê
+      var len = it.text.length;
+      if (len < 36) score *= 0.65;
+      else if (len > 320) score *= 0.78;
+
+      it.score = score;
+    });
+
+    var ranked = items.slice().sort(function (a, b) { return b.score - a.score; });
+    var picked = [];
+    for (var i = 0; i < ranked.length && picked.length < limit; i++) {
+      var cand = ranked[i];
+      if (cand.score <= 0) break;
+      var dup = picked.some(function (p) { return jaccard(cand.wSet, p.wSet) > 0.55; });
+      if (!dup) picked.push(cand);
+    }
+    if (!picked.length) picked = items.slice(0, limit);
+    picked.sort(function (a, b) { return a.order - b.order; });
+
+    return picked.map(function (it) { return '• ' + it.text; }).join('\n\n')
+      + '\n\n— Tóm tắt nhanh offline (trích ' + picked.length + ' câu cốt lõi từ ' + items.length + ' câu, không cần AI).';
+  }
+
+  function podcastScript(text, title, nameA, nameB, opts) {
+    var hasKey = !!(opts && opts.trApiKey && String(opts.trApiKey).trim());
+    var hasCustomBase = !!(opts && opts.trApiBase && !/api\.openai\.com/i.test(opts.trApiBase));
+    if (!hasKey && !hasCustomBase) {
+      return Promise.reject(new Error('Chưa cấu hình API AI (OpenAI, Gemini, DeepSeek hoặc Ollama local) trong Cài đặt > Dịch sang tiếng Việt.'));
+    }
+    var snippet = String(text || '').trim().slice(0, 10000);
+    if (!snippet) return Promise.reject(new Error('Chưa có nội dung chương để tạo kịch bản.'));
+    var a = nameA || 'Minh Anh';
+    var b = nameB || 'Quang Huy';
+    var sysPrompt = 'Bạn là biên kịch podcast sách tiếng Việt. Hãy chuyển nội dung sau thành một đoạn trò chuyện ngắn, tự nhiên, cuốn hút (~2 phút, 10–14 lượt nói) giữa 2 người dẫn: '
+      + 'A (' + a + ') là người dẫn dắt, đặt câu hỏi gần gũi; B (' + b + ') là người chia sẻ ý chính, nêu ví dụ dễ hiểu. '
+      + 'BẮT BUỘC định dạng mỗi lượt trên một dòng bắt đầu bằng "A: " hoặc "B: ". Không dùng markdown, không ghi chú âm thanh trong ngoặc.';
+    var userMsg = (title ? 'Tiêu đề chương: ' + title + '\n\n' : '') + snippet;
+    return aiChat([
+      { role: 'system', content: sysPrompt },
+      { role: 'user', content: userMsg }
+    ], opts, 0.55);
+  }
+
   function translateText(text, opts) {
     var clean = String(text || '').trim();
     if (!clean) return Promise.resolve('');
@@ -157,6 +284,8 @@
     languages: LANGUAGES,
     translate: translateText,
     summarize: summarize,
+    summarizeOffline: summarizeOffline,
+    podcastScript: podcastScript,
     clearCache: clearCache
   };
 })();

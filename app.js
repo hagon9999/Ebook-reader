@@ -853,6 +853,7 @@
     playToken++;
     isPlaying = false;
     setPlayIcon(false);
+    if (window.Ambient) Ambient.setSpeaking(false);
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     if (curAudio) {
       try { curAudio.pause(); curAudio.src = ''; } catch (e) {}
@@ -1023,6 +1024,7 @@
     var token = ++playToken;
     isPlaying = true;
     setPlayIcon(true);
+    if (window.Ambient) Ambient.setSpeaking(true);
 
     var i = Math.max(0, Math.min(sentences.length - 1, startSi));
     while (token === playToken && isPlaying) {
@@ -1108,7 +1110,8 @@
     search: 'Tìm kiếm trong sách',
     sum: 'Tóm tắt nhanh AI',
     settings: 'Cài đặt đọc & giọng',
-    paste: 'Dán văn bản'
+    paste: 'Dán văn bản',
+    donate: 'Ủng hộ tác giả'
   };
   var activePanel = null;
 
@@ -1120,6 +1123,7 @@
     $('libBtn').classList.toggle('active', activePanel === 'lib');
     $('searchBtn').classList.toggle('active', activePanel === 'search');
     $('pasteBtn').classList.toggle('active', activePanel === 'paste');
+    if ($('donateBtn')) $('donateBtn').classList.toggle('active', activePanel === 'donate');
     var tabs = document.querySelectorAll('.sp-tab');
     tabs.forEach(function (t) {
       var on = t.dataset.panel === activePanel;
@@ -1139,7 +1143,8 @@
       search: 'paneSearch',
       sum: 'paneSum',
       settings: 'paneSettings',
-      paste: 'panePaste'
+      paste: 'panePaste',
+      donate: 'paneDonate'
     };
     Object.keys(panes).forEach(function (k) {
       $(panes[k]).hidden = k !== name;
@@ -1534,18 +1539,30 @@
   function openSummaryModal() {
     if (!book || !book.chapters[chIdx]) return;
     var ch = book.chapters[chIdx];
-    $('sumTitle').textContent = 'Tóm tắt: ' + (ch.title || ('Chương ' + (chIdx + 1)));
-    $('sumBody').textContent = 'Đang tạo tóm tắt bằng AI…';
+    var title = ch.title || ('Chương ' + (chIdx + 1));
+    $('sumTitle').textContent = 'Tóm tắt: ' + title;
     openPanel('sum');
     var fullText = (ch.paras || []).join('\n\n');
-    if (!window.Translator || !Translator.summarize) {
+    if (!window.Translator) {
       $('sumBody').textContent = 'Chức năng tóm tắt chưa sẵn sàng.';
       return;
     }
-    Translator.summarize(fullText, ch.title, settings).then(function (res) {
+    var hasAi = !!(settings.trApiKey && settings.trApiKey.trim()) ||
+      (settings.trApiBase && !/api\.openai\.com/i.test(settings.trApiBase));
+    if (!hasAi && Translator.summarizeOffline) {
+      $('sumBody').textContent = Translator.summarizeOffline(fullText, title, 5);
+      return;
+    }
+    $('sumBody').textContent = 'Đang tạo tóm tắt bằng AI…';
+    Translator.summarize(fullText, title, settings).then(function (res) {
       $('sumBody').textContent = res;
     }).catch(function (e) {
-      $('sumBody').textContent = 'Lỗi: ' + e.message;
+      if (Translator.summarizeOffline) {
+        $('sumBody').textContent = Translator.summarizeOffline(fullText, title, 5)
+          + '\n\n(Không gọi được AI: ' + e.message + ')';
+      } else {
+        $('sumBody').textContent = 'Lỗi: ' + e.message;
+      }
     });
   }
 
@@ -1977,7 +1994,358 @@
     }
   }
 
+  function showAppVersion() {
+    var ver = '1.8.1';
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
+        var m = chrome.runtime.getManifest();
+        if (m && m.version) ver = m.version;
+      }
+    } catch (e) {}
+    var b = $('appVer');
+    if (b) { b.textContent = 'v' + ver; b.title = 'Máy đọc ebook phiên bản v' + ver; }
+    var sv = $('settingsVer');
+    if (sv) sv.textContent = 'Máy đọc ebook · Phiên bản v' + ver;
+  }
+
+  /* ---------- Nhạc nền đọc sách (Ambient) ---------- */
+  function bindAmbient() {
+    if (!window.Ambient) return;
+    var lastActive = 'lofi';
+    function syncAmbUI() {
+      var st = Ambient.getState();
+      var on = st.mode !== 'off';
+      if (on) lastActive = st.mode;
+      var btn = $('ambBtn');
+      if (btn) {
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var cur = Ambient.presets.find(function (p) { return p.id === st.mode; });
+        btn.title = on && cur ? ('Đang phát: ' + cur.name + ' (nhấn để tắt)') : 'Bật nhạc nền dịu nhẹ';
+      }
+      if ($('ambMode')) $('ambMode').value = st.mode;
+      if ($('ambVol')) $('ambVol').value = String(st.volume);
+      if ($('ambVolOut')) $('ambVolOut').textContent = Math.round(st.volume * 100) + '%';
+      if ($('ambDuck')) $('ambDuck').checked = !!st.duck;
+      if ($('ambToggle')) {
+        $('ambToggle').textContent = on ? 'Tắt nhạc' : 'Bật nhạc';
+        $('ambToggle').classList.toggle('active', on);
+      }
+    }
+
+    $('ambBtn').addEventListener('click', function () {
+      var st = Ambient.getState();
+      if (st.mode !== 'off') {
+        Ambient.stop();
+        toast('Đã tắt nhạc nền.');
+      } else {
+        Ambient.setMode(lastActive || 'lofi');
+        var cur = Ambient.presets.find(function (p) { return p.id === Ambient.getState().mode; });
+        toast('Đang phát nhạc nền: ' + (cur ? cur.name : 'Piano Lo-Fi êm') + '.');
+      }
+      syncAmbUI();
+    });
+
+    $('ambToggle').addEventListener('click', function () {
+      $('ambBtn').click();
+    });
+
+    $('ambMode').addEventListener('change', function () {
+      Ambient.setMode(this.value);
+      syncAmbUI();
+      if (this.value !== 'off') {
+        var cur = Ambient.presets.find(function (p) { return p.id === this.value; }, this);
+        toast('Đã chuyển nhạc nền: ' + (cur ? cur.name : this.value) + '.');
+      }
+    });
+
+    $('ambVol').addEventListener('input', function () {
+      var v = Number(this.value);
+      Ambient.setVolume(v);
+      $('ambVolOut').textContent = Math.round(v * 100) + '%';
+    });
+
+    $('ambDuck').addEventListener('change', function () {
+      Ambient.setDuck(this.checked);
+    });
+
+    syncAmbUI();
+  }
+
+  /* ---------- Podcast 2 giọng (Offline & AI [ALPHA]) ---------- */
+  function bindPodcast() {
+    if (!window.Podcast || !window.TTS) return;
+    var podMode = 'offline';
+    var lastUrl = null;
+
+    function shortVoiceName(v) {
+      return (v.name || v.id).split('·')[0].trim();
+    }
+
+    function fillPodVoices() {
+      var list = TTS.builtinVoices || [];
+      var selA = $('podVoiceA');
+      var selB = $('podVoiceB');
+      if (!selA || !selB) return;
+      selA.innerHTML = '';
+      selB.innerHTML = '';
+      list.forEach(function (v) {
+        var o1 = document.createElement('option');
+        o1.value = v.id; o1.textContent = shortVoiceName(v);
+        selA.appendChild(o1);
+        var o2 = document.createElement('option');
+        o2.value = v.id; o2.textContent = shortVoiceName(v);
+        selB.appendChild(o2);
+      });
+      if (list.some(function (v) { return v.id === Podcast.defaultHostA.id; })) selA.value = Podcast.defaultHostA.id;
+      if (list.some(function (v) { return v.id === Podcast.defaultHostB.id; })) selB.value = Podcast.defaultHostB.id;
+    }
+
+    function setPodMode(m) {
+      podMode = m === 'ai' ? 'ai' : 'offline';
+      $('podModeOffline').classList.toggle('active', podMode === 'offline');
+      $('podModeAi').classList.toggle('active', podMode === 'ai');
+      $('podStatus').textContent = podMode === 'ai'
+        ? 'Chế độ AI [ALPHA]: cần cấu hình API AI hoặc Ollama trong Cài đặt.'
+        : 'Chế độ Offline: tạo kịch bản hỏi–đáp tức thì không cần mạng.';
+    }
+
+    async function makeScript() {
+      if (!book || !book.chapters[chIdx]) {
+        $('podStatus').textContent = 'Chưa mở chương sách nào.';
+        return '';
+      }
+      var ch = book.chapters[chIdx];
+      var title = ch.title || ('Chương ' + (chIdx + 1));
+      var fullText = (ch.paras || []).join('\n\n');
+      var list = TTS.builtinVoices || [];
+      var vA = list.find(function (v) { return v.id === $('podVoiceA').value; });
+      var vB = list.find(function (v) { return v.id === $('podVoiceB').value; });
+      var nA = vA ? shortVoiceName(vA) : 'Minh Anh';
+      var nB = vB ? shortVoiceName(vB) : 'Quang Huy';
+
+      if (podMode === 'ai') {
+        $('podStatus').textContent = 'AI [ALPHA] đang viết kịch bản hội thoại…';
+        try {
+          var s = await Translator.podcastScript(fullText, title, nA, nB, settings);
+          $('podScript').value = s;
+          $('podStatus').textContent = 'Đã tạo xong kịch bản AI [ALPHA]. Bấm “Tạo & Nghe” để xuất âm thanh.';
+          return s;
+        } catch (e) {
+          var fb = Podcast.buildOfflineScript(fullText, title, nA, nB);
+          $('podScript').value = fb;
+          $('podStatus').textContent = 'Không gọi được AI (' + e.message + '). Đã chuyển sang kịch bản Offline.';
+          return fb;
+        }
+      } else {
+        var off = Podcast.buildOfflineScript(fullText, title, nA, nB);
+        $('podScript').value = off;
+        $('podStatus').textContent = 'Đã tạo kịch bản Offline. Bạn có thể chỉnh sửa rồi bấm “Tạo & Nghe”.';
+        return off;
+      }
+    }
+
+    $('podModeOffline').addEventListener('click', function () { setPodMode('offline'); });
+    $('podModeAi').addEventListener('click', function () { setPodMode('ai'); });
+    $('podScriptBtn').addEventListener('click', function () { makeScript(); });
+
+    $('podRenderBtn').addEventListener('click', async function () {
+      var btn = $('podRenderBtn');
+      var prog = $('podProg');
+      var script = ($('podScript').value || '').trim();
+      if (!script) {
+        script = await makeScript();
+        if (!script) return;
+      }
+      btn.disabled = true;
+      prog.hidden = false;
+      prog.value = 0;
+      $('podStatus').textContent = 'Đang chuẩn bị giọng đọc Piper…';
+      try {
+        var wavBlob = await Podcast.renderPodcastWav(script, {
+          voiceAId: $('podVoiceA').value,
+          voiceBId: $('podVoiceB').value,
+          rate: Number(settings.rate) || 1.0
+        }, function (done, total, spk) {
+          prog.value = Math.round((done / total) * 100);
+          $('podStatus').textContent = 'Đang tạo lượt ' + done + '/' + total + ' (Host ' + spk + ')…';
+        });
+        if (lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl = URL.createObjectURL(wavBlob);
+        var audio = $('podAudio');
+        audio.src = lastUrl;
+        audio.hidden = false;
+        audio.play().catch(function () {});
+
+        var dl = $('podDl');
+        var slug = ((book && book.title) || 'ebook').replace(/[^\p{L}\p{N}_-]+/gu, '-').slice(0, 36);
+        dl.href = lastUrl;
+        dl.download = slug + '-podcast-chuong-' + (chIdx + 1) + '.wav';
+        dl.hidden = false;
+        $('podStatus').textContent = 'Đã tạo xong Podcast WAV (' + (wavBlob.size / 1048576).toFixed(2) + ' MB).';
+      } catch (e) {
+        $('podStatus').textContent = 'Lỗi: ' + e.message;
+        toast('Không tạo được Podcast: ' + e.message, true, 6000);
+      } finally {
+        btn.disabled = false;
+        prog.hidden = true;
+      }
+    });
+
+    fillPodVoices();
+    setPodMode('offline');
+  }
+
+  /* ---------- Hình nền đọc sách (mẫu & ảnh tự chọn) ---------- */
+  function bindBackground() {
+    var BG_KEY = 'ebook-reader:bg';
+    var CUSTOM_BG_KEY = 'ebook-reader:bg-custom';
+    var st = { mode: 'none', dim: 25 };
+    try {
+      var raw = JSON.parse(localStorage.getItem(BG_KEY) || '{}');
+      if (raw && typeof raw.mode === 'string') st.mode = raw.mode;
+      if (raw && typeof raw.dim === 'number') st.dim = Math.max(0, Math.min(85, raw.dim));
+    } catch (e) {}
+
+    function saveBg() {
+      try { localStorage.setItem(BG_KEY, JSON.stringify(st)); } catch (e) {}
+    }
+
+    function applyBg() {
+      var body = document.body;
+      body.style.setProperty('--bg-dim', st.dim + '%');
+      var customUrl = '';
+      if (st.mode === 'custom') {
+        try { customUrl = localStorage.getItem(CUSTOM_BG_KEY) || ''; } catch (e) {}
+        if (!customUrl) st.mode = 'none';
+      }
+
+      if (st.mode === 'custom' && customUrl) {
+        body.removeAttribute('data-bg');
+        body.setAttribute('data-bg-active', '1');
+        body.style.backgroundImage = 'url("' + customUrl.replace(/"/g, '') + '")';
+      } else if (st.mode && st.mode !== 'none') {
+        body.style.backgroundImage = '';
+        body.setAttribute('data-bg', st.mode);
+        body.setAttribute('data-bg-active', '1');
+      } else {
+        body.style.backgroundImage = '';
+        body.removeAttribute('data-bg');
+        body.removeAttribute('data-bg-active');
+      }
+
+      var swatches = document.querySelectorAll('.bg-swatch');
+      swatches.forEach(function (btn) {
+        btn.classList.toggle('active', btn.dataset.bg === st.mode);
+      });
+      if ($('bgDim')) $('bgDim').value = String(st.dim);
+      if ($('bgDimOut')) $('bgDimOut').textContent = st.dim + '%';
+    }
+
+    function resizeImageToDataUrl(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Không đọc được tệp ảnh.')); };
+        reader.onload = function () {
+          var img = new Image();
+          img.onerror = function () { reject(new Error('Tệp ảnh không hợp lệ.')); };
+          img.onload = function () {
+            var maxDim = 1600;
+            var w = img.naturalWidth || img.width;
+            var h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              var s = maxDim / Math.max(w, h);
+              w = Math.round(w * s);
+              h = Math.round(h * s);
+            }
+            var cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            var c = cv.getContext('2d');
+            c.drawImage(img, 0, 0, w, h);
+            resolve(cv.toDataURL('image/jpeg', 0.82));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.querySelectorAll('.bg-swatch').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        st.mode = this.dataset.bg || 'none';
+        saveBg();
+        applyBg();
+      });
+    });
+
+    if ($('bgDim')) {
+      $('bgDim').addEventListener('input', function () {
+        st.dim = Number(this.value) || 0;
+        $('bgDimOut').textContent = st.dim + '%';
+        document.body.style.setProperty('--bg-dim', st.dim + '%');
+        saveBg();
+      });
+    }
+
+    if ($('bgFile')) {
+      $('bgFile').addEventListener('change', async function () {
+        var f = this.files && this.files[0];
+        this.value = '';
+        if (!f) return;
+        try {
+          var dataUrl = await resizeImageToDataUrl(f);
+          localStorage.setItem(CUSTOM_BG_KEY, dataUrl);
+          st.mode = 'custom';
+          saveBg();
+          applyBg();
+          toast('Đã đổi hình nền từ ảnh bạn chọn.');
+        } catch (e) {
+          toast('Không lưu được hình nền: ' + e.message, true, 5000);
+        }
+      });
+    }
+
+    if ($('bgClear')) {
+      $('bgClear').addEventListener('click', function () {
+        st.mode = 'none';
+        try { localStorage.removeItem(CUSTOM_BG_KEY); } catch (e) {}
+        saveBg();
+        applyBg();
+        toast('Đã đặt lại hình nền mặc định.');
+      });
+    }
+
+    applyBg();
+  }
+
+  /* ---------- Ủng hộ / Donate (PayPal) ---------- */
+  function bindDonate() {
+    if ($('donateBtn')) {
+      $('donateBtn').addEventListener('click', function () { togglePanel('donate'); });
+    }
+
+    if ($('donateCopyPaypal')) {
+      $('donateCopyPaypal').addEventListener('click', function () {
+        var emailEl = $('donatePaypalEmail');
+        var email = (emailEl && emailEl.textContent || '').trim();
+        if (!email) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).then(function () {
+            toast('Đã sao chép email PayPal.');
+          }).catch(function () {
+            toast('Không sao chép được, hãy chọn thủ công.', true);
+          });
+        }
+      });
+    }
+  }
+
   /* ---------- Init ---------- */
+  showAppVersion();
+  bindBackground();
+  bindDonate();
+  bindAmbient();
+  bindPodcast();
   applyTheme(theme);
   applyReadAppearance();
   fillTrLanguages();
