@@ -32,9 +32,10 @@
     apiModel: 'tts-1',
     apiVoice: 'alloy',
     rate: 1.0,
-    fontSize: 19,
+    fontSize: 16.5,
     readFont: 'literata',
-    lineHeight: 1.8,
+    lineHeight: 1.58,
+    pageMode: 'auto',
     autoRead: true,
     trProvider: 'google',
     trSource: 'auto',
@@ -152,8 +153,8 @@
   }
 
   function applyReadAppearance() {
-    var fs = Math.max(14, Math.min(32, Number(settings.fontSize) || 19));
-    var lh = Math.max(1.4, Math.min(2.3, Number(settings.lineHeight) || 1.8));
+    var fs = Math.max(13.5, Math.min(32, Number(settings.fontSize) || 16.5));
+    var lh = Math.max(1.35, Math.min(2.2, Number(settings.lineHeight) || 1.58));
     var fk = FONTS[settings.readFont] ? settings.readFont : 'literata';
     settings.fontSize = fs;
     settings.lineHeight = lh;
@@ -287,16 +288,35 @@
     return out;
   }
 
+  function isLikelyChapterHeading(line) {
+    var t = String(line || '').trim();
+    if (!t || t.length > 96) return false;
+    if (/^#{1,3}\s+\S/.test(t)) return true;
+    var viEnRe = /^(chương|ch\.|phần|hồi|quyển|tập|tiết|bài|mục|chapter|part|book|section|act|scene)\s+([0-9ivxlcdm]+|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|thứ\s+\S+|\w{1,4})([\s.:–—-].*)?$/i;
+    if (viEnRe.test(t)) return true;
+    var specialRe = /^(lời\s+(mở\s+đầu|nói\s+đầu|tựa|bạt|kết|cảm\s+ơn)|mở\s+đầu|kết\s+luận|tổng\s+kết|phụ\s+lục|ngoại\s+truyện|prologue|epilogue|preface|foreword|introduction|conclusion|appendix|afterword|acknowledgements?)([\s.:–—-].*)?$/i;
+    if (specialRe.test(t)) return true;
+    // Số thứ tự ngắn đầu dòng dạng "I. Khởi đầu" hoặc "01 - Tên chương"
+    if (/^(?:[IVXLC]{1,5}|\d{1,3})\s*[.:–—-]\s+[A-ZÀ-Ỹ\w].{1,70}$/.test(t) && !/[.?!…]$/.test(t)) {
+      return true;
+    }
+    // Dòng IN HOA ngắn đứng độc lập (không kết thúc bằng dấu chấm câu)
+    if (t.length >= 4 && t.length <= 52 && !/[.,;!?…]$/.test(t)) {
+      var letters = t.replace(/[^A-Za-zÀ-ỹ]/g, '');
+      if (letters.length >= 4 && letters === letters.toUpperCase()) return true;
+    }
+    return false;
+  }
+
   function textToChapters(rawText, fallbackTitle) {
     var lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
-    var headingRe = /^(chương|phần|hồi|quyển|chapter|part|book|section)\s+([0-9ivxlcdm]+|\w{1,4})([\s.:–—-].*)?$/i;
     var chapters = [];
     var cur = { title: fallbackTitle || 'Nội dung', paras: [] };
 
     lines.forEach(function (line) {
       var t = line.trim();
       if (!t) return;
-      if (t.length <= 90 && (headingRe.test(t) || /^#{1,3}\s+/.test(t))) {
+      if (isLikelyChapterHeading(t)) {
         var hTitle = t.replace(/^#{1,3}\s+/, '').trim();
         if (cur.paras.length > 0) {
           chapters.push(cur);
@@ -572,11 +592,11 @@
   }
 
   function fit() {
-    var topH = focusMode ? 0 : ($('topBar').getBoundingClientRect().height || 58);
-    var noteH = $('note').hidden ? 0 : ($('note').getBoundingClientRect().height + 10);
-    var playerH = focusMode ? 0 : ($('player').getBoundingClientRect().height || 100);
-    var pad = focusMode ? 28 : 48;
-    var h = Math.max(260, window.innerHeight - topH - noteH - playerH - pad);
+    var topH = focusMode ? 0 : ($('topBar').getBoundingClientRect().height || 38);
+    var noteH = $('note').hidden ? 0 : ($('note').getBoundingClientRect().height + 6);
+    var playerH = focusMode ? 0 : ($('player').getBoundingClientRect().height || 62);
+    var pad = focusMode ? 12 : 16;
+    var h = Math.max(320, window.innerHeight - topH - noteH - playerH - pad);
     $('workspace').style.height = h + 'px';
   }
 
@@ -588,9 +608,16 @@
     if (!w) return;
 
     var sbs = trEnabled && settings.trMode === 'side-by-side';
-    spread = sbs ? false : (w >= 860 && !focusMode ? true : (w >= 980));
+    var pm = settings.pageMode || 'auto';
+    if (sbs || pm === 'single') {
+      spread = false;
+    } else if (pm === 'spread') {
+      spread = w >= 620;
+    } else {
+      spread = (w >= 900 && !focusMode) ? true : (w >= 1020);
+    }
     bookEl.classList.toggle('spread', spread);
-    var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 60;
+    var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 44;
     flow.style.columnCount = spread ? '2' : '1';
     flow.style.columnGap = gap + 'px';
     stepPx = w + gap;
@@ -1108,7 +1135,7 @@
     toc: 'Mục lục & Đánh dấu',
     lib: 'Tủ sách & Từ vựng',
     search: 'Tìm kiếm trong sách',
-    sum: 'Tóm tắt nhanh AI',
+    sum: 'Trung tâm AI',
     settings: 'Cài đặt đọc & giọng',
     paste: 'Dán văn bản',
     donate: 'Ủng hộ tác giả'
@@ -1667,7 +1694,8 @@
       if (e.key === 'Enter') runSearch();
     });
 
-    $('sumBtn').addEventListener('click', openSummaryModal);
+    if ($('openAiFromTr')) $('openAiFromTr').addEventListener('click', function () { openPanel('sum'); });
+    if ($('tocOpenAi')) $('tocOpenAi').addEventListener('click', function () { openPanel('sum'); });
     $('sumRefresh').addEventListener('click', openSummaryModal);
     $('exportBtn').addEventListener('click', exportCurrentChapterHtml);
 
@@ -1805,7 +1833,6 @@
       $('webBox').hidden = eng !== 'web';
       $('piperBox').hidden = eng !== 'piper';
       $('apiBox').hidden = eng !== 'api';
-      $('trAiBox').hidden = $('trProvider').value !== 'ai';
     }
     syncEngineBoxes();
 
@@ -1995,7 +2022,7 @@
   }
 
   function showAppVersion() {
-    var ver = '1.8.1';
+    var ver = '1.9.0';
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
         var m = chrome.runtime.getManifest();
@@ -2124,24 +2151,44 @@
       var nA = vA ? shortVoiceName(vA) : 'Minh Anh';
       var nB = vB ? shortVoiceName(vB) : 'Quang Huy';
 
-      if (podMode === 'ai') {
-        $('podStatus').textContent = 'AI [ALPHA] đang viết kịch bản hội thoại…';
-        try {
-          var s = await Translator.podcastScript(fullText, title, nA, nB, settings);
-          $('podScript').value = s;
-          $('podStatus').textContent = 'Đã tạo xong kịch bản AI [ALPHA]. Bấm “Tạo & Nghe” để xuất âm thanh.';
-          return s;
-        } catch (e) {
-          var fb = Podcast.buildOfflineScript(fullText, title, nA, nB);
-          $('podScript').value = fb;
-          $('podStatus').textContent = 'Không gọi được AI (' + e.message + '). Đã chuyển sang kịch bản Offline.';
-          return fb;
+      var langPref = ($('podLang') && $('podLang').value) || 'vi';
+      var detectedLang = Podcast.detectLanguage ? Podcast.detectLanguage(fullText + ' ' + title) : 'vi';
+      var targetLang = (langPref === 'vi' || langPref === 'en') ? langPref : detectedLang;
+      var langLabel = targetLang === 'en' ? 'tiếng Anh' : 'tiếng Việt';
+      var scriptBtn = $('podScriptBtn');
+      if (scriptBtn) scriptBtn.disabled = true;
+
+      try {
+        if (podMode === 'ai') {
+          $('podStatus').textContent = 'AI [ALPHA] đang viết kịch bản 100% ' + langLabel + '…';
+          try {
+            var rawAi = await Translator.podcastScript(fullText, title, nA, nB, settings, targetLang);
+            var cleanAi = Podcast.cleanAiScript ? Podcast.cleanAiScript(rawAi) : rawAi;
+            if (!cleanAi || !cleanAi.trim()) throw new Error('AI trả về kịch bản không đúng định dạng.');
+            $('podScript').value = cleanAi;
+            $('podStatus').textContent = 'Đã tạo kịch bản AI [ALPHA] (100% ' + langLabel + '). Bấm “Tạo & Nghe” để xuất âm thanh.';
+            return cleanAi;
+          } catch (e) {
+            $('podStatus').textContent = 'Lỗi AI (' + e.message + ') — đang chuyển sang Offline (' + langLabel + ')…';
+            var fbObj = await Podcast.buildOfflineScriptAsync(fullText, title, nA, nB, langPref, settings, function (msg) {
+              $('podStatus').textContent = msg;
+            });
+            $('podScript').value = fbObj.script;
+            $('podStatus').textContent = 'Không gọi được AI (' + e.message + '). Đã chuyển sang kịch bản Offline 100% ' + (fbObj.lang === 'en' ? 'tiếng Anh' : 'tiếng Việt') + (fbObj.translated ? ' (đã tự dịch).' : '.');
+            return fbObj.script;
+          }
+        } else {
+          $('podStatus').textContent = 'Đang chuẩn bị kịch bản Offline (' + langLabel + ')…';
+          var offObj = await Podcast.buildOfflineScriptAsync(fullText, title, nA, nB, langPref, settings, function (msg) {
+            $('podStatus').textContent = msg;
+          });
+          $('podScript').value = offObj.script;
+          $('podStatus').textContent = 'Đã tạo kịch bản Offline 100% ' + (offObj.lang === 'en' ? 'tiếng Anh' : 'tiếng Việt')
+            + (offObj.translated ? ' (đã tự dịch từ sách gốc).' : '.');
+          return offObj.script;
         }
-      } else {
-        var off = Podcast.buildOfflineScript(fullText, title, nA, nB);
-        $('podScript').value = off;
-        $('podStatus').textContent = 'Đã tạo kịch bản Offline. Bạn có thể chỉnh sửa rồi bấm “Tạo & Nghe”.';
-        return off;
+      } finally {
+        if (scriptBtn) scriptBtn.disabled = false;
       }
     }
 
@@ -2340,10 +2387,360 @@
     }
   }
 
+  /* ---------- Bố cục trang & Tách chương (Thuật toán / AI) ---------- */
+  function flattenBookParas(b) {
+    var out = [];
+    if (!b || !b.chapters) return out;
+    b.chapters.forEach(function (ch) {
+      if (ch.title && !/^Trang\s+\d+$/i.test(ch.title.trim()) && ch.title.trim() !== (b.title || '').trim()) {
+        out.push(ch.title.trim());
+      }
+      (ch.paras || []).forEach(function (p) {
+        var t = String(p || '').trim();
+        if (t) out.push(t);
+      });
+    });
+    return out;
+  }
+
+  function splitByWordCount(paras, targetWords) {
+    var chapters = [];
+    var cur = [];
+    var words = 0;
+    var cap = targetWords || 2500;
+    paras.forEach(function (p) {
+      var wc = p.split(/\s+/).filter(Boolean).length;
+      if (cur.length > 0 && words + wc > cap) {
+        var idx = chapters.length + 1;
+        chapters.push({ title: 'Phần ' + idx, paras: cur });
+        cur = [];
+        words = 0;
+      }
+      cur.push(p);
+      words += wc;
+    });
+    if (cur.length) {
+      chapters.push({ title: 'Phần ' + (chapters.length + 1), paras: cur });
+    }
+    return chapters;
+  }
+
+  function applyNewChapters(newChs, label) {
+    if (!book || !newChs || !newChs.length) return;
+    stopSpeaking();
+    book.chapters = newChs;
+    chIdx = 0;
+    curSi = 0;
+    pageIdx = 0;
+    renderToc();
+    renderChapter(0, 0, false);
+    if (window.Library && Library.saveBook) {
+      Library.saveBook(book, 0, 0).catch(function () {});
+    }
+    toast(label + ' (' + newChs.length + ' chương).');
+  }
+
+  function setChToolStatus(msg) {
+    var el = $('chToolStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+  }
+
+  function runAlgoRechapter() {
+    if (!book) { toast('Hãy mở một cuốn sách trước.', true); return; }
+    var paras = flattenBookParas(book);
+    if (!paras.length) { toast('Không có nội dung để tách chương.', true); return; }
+    var found = textToChapters(paras.join('\n'), book.title || 'Nội dung');
+    if (found.length <= 1 && paras.join(' ').split(/\s+/).length > 3000) {
+      found = splitByWordCount(paras, 2500);
+      setChToolStatus('Không thấy tiêu đề rõ ràng — đã chia đều thành ' + found.length + ' phần (~2.500 từ/phần).');
+      applyNewChapters(found, 'Đã chia đều theo độ dài');
+    } else {
+      setChToolStatus('Đã tách tự động thành ' + found.length + ' chương.');
+      applyNewChapters(found, 'Đã tách chương tự động');
+    }
+  }
+
+  async function runAiRechapter() {
+    if (!book) { toast('Hãy mở một cuốn sách trước.', true); return; }
+    var apiKey = (settings.trApiKey || '').trim();
+    var apiBase = (settings.trApiBase || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    var apiModel = (settings.trApiModel || 'gpt-4o-mini').trim();
+    if (!apiKey) {
+      setChToolStatus('Chưa cấu hình API Key AI (trong Cài đặt → Dịch → API AI) — tự chuyển sang tách thuật toán.');
+      runAlgoRechapter();
+      return;
+    }
+
+    var paras = flattenBookParas(book);
+    if (!paras.length) { toast('Không có nội dung để phân tích.', true); return; }
+
+    var btn = $('rechapterAi');
+    if (btn) btn.disabled = true;
+    setChToolStatus('Đang nhờ AI phân tích ranh giới chương…');
+
+    try {
+      // Lấy các dòng ngắn / ứng viên tiêu đề + mẫu rải đều tối đa 220 đoạn để tiết kiệm token
+      var lines = [];
+      for (var i = 0; i < paras.length; i++) {
+        var t = paras[i];
+        var isShort = t.length <= 110;
+        var isSample = (i % Math.max(1, Math.floor(paras.length / 80)) === 0);
+        if (isShort || isSample || isLikelyChapterHeading(t)) {
+          lines.push('[' + i + '] ' + t.slice(0, 100));
+        }
+        if (lines.length >= 220) break;
+      }
+
+      var prompt = 'Bạn là biên tập viên sách. Dưới đây là danh sách các đoạn văn (kèm chỉ số [i]) trích từ cuốn "' + (book.title || 'Sách') + '".\n' +
+        'Hãy xác định các mốc bắt đầu chương/phần thực sự (không lấy nhầm hội thoại hay câu văn thường). Nếu sách không có tiêu đề rõ ràng, hãy chia hợp lý thành các chương logic.\n' +
+        'CHỈ trả về JSON hợp lệ dạng mảng: [{"start": 0, "title": "Tên chương 1"}, ...]. Không giải thích thêm.\n\n' +
+        lines.join('\n');
+
+      var res = await fetch(apiBase + '/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey
+        },
+        body: JSON.stringify({
+          model: apiModel,
+          temperature: 0.2,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      var txt = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+      var m = txt.match(/\[[\s\S]*\]/);
+      if (!m) throw new Error('AI không trả về JSON danh sách chương hợp lệ.');
+      var arr = JSON.parse(m[0]);
+      if (!Array.isArray(arr) || !arr.length) throw new Error('Danh sách chương trống.');
+
+      var marks = arr
+        .map(function (it) {
+          return {
+            start: Math.max(0, Math.min(paras.length - 1, Number(it.start) || 0)),
+            title: String(it.title || '').trim()
+          };
+        })
+        .sort(function (a, b) { return a.start - b.start; });
+
+      // Loại bỏ mốc trùng lặp
+      var dedup = [];
+      marks.forEach(function (mk) {
+        if (!dedup.length || dedup[dedup.length - 1].start < mk.start) dedup.push(mk);
+      });
+      if (dedup[0].start > 0) dedup.unshift({ start: 0, title: book.title || 'Mở đầu' });
+
+      var newChs = [];
+      for (var k = 0; k < dedup.length; k++) {
+        var s = dedup[k].start;
+        var e = (k + 1 < dedup.length) ? dedup[k + 1].start : paras.length;
+        var slice = paras.slice(s, e);
+        if (slice.length > 0) {
+          newChs.push({
+            title: dedup[k].title || ('Chương ' + (newChs.length + 1)),
+            paras: slice
+          });
+        }
+      }
+      if (!newChs.length) throw new Error('Không dựng được chương nào.');
+      setChToolStatus('AI đã phân tích & tạo ' + newChs.length + ' chương.');
+      applyNewChapters(newChs, 'AI đã tách chương');
+    } catch (e) {
+      setChToolStatus('Lỗi AI (' + e.message + ') — đã chuyển sang tách tự động offline.');
+      runAlgoRechapter();
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function bindPageModeAndChapters() {
+    var pmEl = $('pageMode');
+    if (pmEl) {
+      pmEl.value = settings.pageMode || 'auto';
+      pmEl.addEventListener('change', function () {
+        settings.pageMode = this.value || 'auto';
+        saveSettings();
+        relayout(true);
+      });
+    }
+    if ($('rechapterAlgo')) $('rechapterAlgo').addEventListener('click', runAlgoRechapter);
+    if ($('rechapterAi')) $('rechapterAi').addEventListener('click', runAiRechapter);
+  }
+
+  /* ---------- Trung tâm AI & Tải model nhỏ (Ollama local) ---------- */
+  function bindAiHub() {
+    var OLLAMA_ORIGIN = 'http:' + '//localhost:11434';
+    var OLLAMA_V1 = OLLAMA_ORIGIN + '/v1';
+    var CLOUD_DEFAULT = 'https:' + '//api.openai.com/v1';
+
+    function syncAiBadge() {
+      var base = (settings.trApiBase || '').trim();
+      var hasKey = !!(settings.trApiKey && settings.trApiKey.trim());
+      var isLocal = /localhost|127\.0\.0\.1/i.test(base);
+      var badge = $('aiModeBadge');
+      var bCloud = $('aiPresetCloud');
+      var bLocal = $('aiPresetOllama');
+      if (bCloud) bCloud.classList.toggle('active', !isLocal && hasKey);
+      if (bLocal) bLocal.classList.toggle('active', isLocal);
+      if (badge) {
+        if (isLocal) badge.textContent = 'Ollama · ' + (settings.trApiModel || 'local');
+        else if (hasKey) badge.textContent = 'Cloud AI · ' + (settings.trApiModel || 'API');
+        else badge.textContent = 'Offline fallback';
+      }
+    }
+
+    function applyApiFields(base, model, clearKey) {
+      settings.trApiBase = base;
+      if (model) settings.trApiModel = model;
+      if (clearKey) settings.trApiKey = '';
+      if ($('trApiBase')) $('trApiBase').value = settings.trApiBase;
+      if ($('trApiModel')) $('trApiModel').value = settings.trApiModel;
+      if (clearKey && $('trApiKey')) $('trApiKey').value = '';
+      saveSettings();
+      syncAiBadge();
+    }
+
+    if ($('aiPresetCloud')) {
+      $('aiPresetCloud').addEventListener('click', function () {
+        var nextModel = (!settings.trApiModel || /:/.test(settings.trApiModel)) ? 'gpt-4o-mini' : settings.trApiModel;
+        applyApiFields(CLOUD_DEFAULT, nextModel, false);
+        toast('Đã chuyển sang chế độ API đám mây. Nhập API Key để dùng.');
+      });
+    }
+
+    if ($('aiPresetOllama')) {
+      $('aiPresetOllama').addEventListener('click', function () {
+        var pick = ($('aiPullModel') && $('aiPullModel').value) || 'qwen2.5:3b';
+        var nextModel = /:/.test(settings.trApiModel || '') ? settings.trApiModel : pick;
+        applyApiFields(OLLAMA_V1, nextModel, true);
+        toast('Đã chuyển sang Ollama local (' + nextModel + ').');
+      });
+    }
+
+    ['trApiBase', 'trApiKey', 'trApiModel'].forEach(function (id) {
+      if ($(id)) $(id).addEventListener('input', syncAiBadge);
+    });
+
+    function renderInstalledModels(names) {
+      var box = $('aiInstalledList');
+      if (!box) return;
+      box.innerHTML = '';
+      if (!names || !names.length) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      names.forEach(function (name) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ai-chip' + (settings.trApiModel === name ? ' active' : '');
+        btn.textContent = name;
+        btn.title = 'Chọn model ' + name;
+        btn.addEventListener('click', function () {
+          applyApiFields(OLLAMA_V1, name, true);
+          renderInstalledModels(names);
+          toast('Đang dùng model local: ' + name);
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    async function checkOllama() {
+      var status = $('aiPullStatus');
+      var btn = $('aiCheckBtn');
+      if (btn) btn.disabled = true;
+      if (status) status.textContent = 'Đang kiểm tra Ollama trên máy…';
+      try {
+        var res = await fetch(OLLAMA_ORIGIN + '/api/tags');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var data = await res.json();
+        var list = (data && data.models || []).map(function (m) { return m.name; }).filter(Boolean);
+        renderInstalledModels(list);
+        if (list.length) {
+          if (status) status.textContent = 'Tìm thấy ' + list.length + ' model trên máy. Bấm tên model bên dưới để dùng ngay.';
+        } else {
+          if (status) status.textContent = 'Ollama đã chạy nhưng chưa có model nào. Chọn model bên trên và bấm “Tải model”.';
+        }
+      } catch (e) {
+        renderInstalledModels([]);
+        if (status) status.textContent = 'Chưa kết nối được Ollama trên máy (port 11434). Hãy cài/mở Ollama rồi thử lại, hoặc dùng API đám mây.';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function pullOllamaModel() {
+      var model = ($('aiPullModel') && $('aiPullModel').value) || 'qwen2.5:3b';
+      var status = $('aiPullStatus');
+      var prog = $('aiPullProg');
+      var btn = $('aiPullBtn');
+      if (btn) btn.disabled = true;
+      if (prog) { prog.hidden = false; prog.value = 0; }
+      if (status) status.textContent = 'Đang tải ' + model + ' qua Ollama…';
+      try {
+        var res = await fetch(OLLAMA_ORIGIN + '/api/pull', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: model, stream: true })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.body || !res.body.getReader) {
+          throw new Error('Trình duyệt không hỗ trợ đọc tiến độ stream.');
+        }
+        var reader = res.body.getReader();
+        var dec = new TextDecoder();
+        var buf = '';
+        while (true) {
+          var step = await reader.read();
+          if (step.done) break;
+          buf += dec.decode(step.value, { stream: true });
+          var lines = buf.split('\n');
+          buf = lines.pop() || '';
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line) continue;
+            try {
+              var obj = JSON.parse(line);
+              if (obj.error) throw new Error(obj.error);
+              if (obj.total && obj.completed != null) {
+                var pct = Math.round((obj.completed / obj.total) * 100);
+                if (prog) prog.value = pct;
+                if (status) status.textContent = 'Đang tải ' + model + ': ' + pct + '% (' + (obj.status || '') + ')';
+              } else if (obj.status && status) {
+                status.textContent = model + ': ' + obj.status;
+              }
+            } catch (pe) {
+              if (pe && pe.message && pe.message !== 'Unexpected end of JSON input') throw pe;
+            }
+          }
+        }
+        applyApiFields(OLLAMA_V1, model, true);
+        if (status) status.textContent = 'Đã tải xong & kích hoạt model ' + model + '!';
+        toast('Đã tải xong model ' + model + '.');
+        await checkOllama();
+      } catch (e) {
+        if (status) status.textContent = 'Không tải được ' + model + ' (' + e.message + '). Kiểm tra Ollama đang chạy trên máy nhé.';
+      } finally {
+        if (btn) btn.disabled = false;
+        if (prog) prog.hidden = true;
+      }
+    }
+
+    if ($('aiCheckBtn')) $('aiCheckBtn').addEventListener('click', checkOllama);
+    if ($('aiPullBtn')) $('aiPullBtn').addEventListener('click', pullOllamaModel);
+    syncAiBadge();
+  }
+
   /* ---------- Init ---------- */
   showAppVersion();
+  bindAiHub();
   bindBackground();
   bindDonate();
+  bindPageModeAndChapters();
   bindAmbient();
   bindPodcast();
   applyTheme(theme);

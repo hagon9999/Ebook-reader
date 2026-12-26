@@ -13,7 +13,7 @@
 <div class="wrap">
   <header class="top" id="topBar">
     <div class="brand">
-      <div class="brand-meta"><small>Đang đọc</small><span class="ver-badge" id="appVer" title="Phiên bản hiện tại">v1.8.1</span></div>
+      <div class="brand-meta"><small>Đang đọc</small><span class="ver-badge" id="appVer" title="Phiên bản hiện tại">v1.9.0</span></div>
       <h1 id="bookTitle">Máy đọc ebook</h1>
     </div>
     <div class="actions">
@@ -65,9 +65,9 @@
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <span>Tìm</span>
         </button>
-        <button class="sp-tab" data-panel="sum" type="button" role="tab" title="Tóm tắt nhanh (offline / AI)">
+        <button class="sp-tab" data-panel="sum" type="button" role="tab" title="Trung tâm AI (Model, Tóm tắt, Podcast, Tách chương)">
           <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.9L19 9.8l-4.2 3.1 1.4 5.1L12 15.2 7.8 18l1.4-5.1L5 9.8l5.1-1.9z"/></svg>
-          <span>Tóm tắt</span>
+          <span>AI</span>
         </button>
         <button class="sp-tab" data-panel="settings" type="button" role="tab" title="Cài đặt đọc & giọng">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
@@ -88,6 +88,9 @@
           <div class="drawer-tabs" role="tablist">
             <button class="dtab active" id="tabCh" type="button" role="tab" aria-selected="true">Chương <span id="tocCount" class="tab-count"></span></button>
             <button class="dtab" id="tabBm" type="button" role="tab" aria-selected="false">Đánh dấu (<span id="bmCount">0</span>)</button>
+          </div>
+          <div class="ch-tools ch-tools-single">
+            <button class="btn small" id="tocOpenAi" type="button" title="Mở Trung tâm AI để tách chương bằng thuật toán hoặc AI">Tách chương (AI / Thuật toán)…</button>
           </div>
           <ol class="sp-list" id="tocList"></ol>
           <ol class="sp-list" id="bmList" hidden></ol>
@@ -111,13 +114,56 @@
           <ol class="search-results" id="searchResults"></ol>
         </section>
 
-        <section class="sp-pane" id="paneSum" hidden>
-          <div class="sum-head">
-            <strong id="sumTitle">Tóm tắt nhanh chương</strong>
-            <button class="btn small" id="sumRefresh" type="button">Tạo lại</button>
+        <section class="sp-pane sp-ai" id="paneSum" hidden>
+          <div class="ai-card" id="aiModelBox">
+            <div class="ai-card-head">
+              <strong>Cấu hình AI &amp; Model nhỏ</strong>
+              <span class="ai-badge-local" id="aiModeBadge">Tự động</span>
+            </div>
+            <div class="pod-modes ai-presets" role="group" aria-label="Chọn nguồn AI nhanh">
+              <button class="pod-mode" id="aiPresetCloud" type="button">
+                <span>API đám mây</span>
+                <small>OpenAI / Gemini / DeepSeek</small>
+              </button>
+              <button class="pod-mode" id="aiPresetOllama" type="button">
+                <span>Ollama trên máy</span>
+                <small>Offline · Không tốn phí</small>
+              </button>
+            </div>
+            <div class="subbox ai-api-fields" id="trAiBox">
+              <label class="field"><span>Địa chỉ API</span><input type="text" id="trApiBase" placeholder="http://localhost:11434/v1 hoặc OpenAI endpoint" autocomplete="off"></label>
+              <label class="field"><span>Khóa API (bỏ trống nếu dùng Ollama)</span><input type="password" id="trApiKey" autocomplete="off"></label>
+              <label class="field"><span>Model đang dùng</span><input type="text" id="trApiModel" placeholder="qwen2.5:3b hoặc gpt-4o-mini" autocomplete="off"></label>
+            </div>
+            <div class="ai-ollama-box" id="aiOllamaBox">
+              <label class="field"><span>Tải thêm model nhỏ (qua Ollama)</span>
+                <select id="aiPullModel">
+                  <option value="qwen2.5:1.5b">qwen2.5:1.5b (~1,0 GB · Siêu nhẹ, TV tốt)</option>
+                  <option value="qwen2.5:3b" selected>qwen2.5:3b (~1,9 GB · Khuyên dùng cho TV)</option>
+                  <option value="llama3.2:3b">llama3.2:3b (~2,0 GB · Rất tốt cho tiếng Anh)</option>
+                  <option value="gemma2:2b">gemma2:2b (~1,6 GB · Nhẹ, mạch lạc)</option>
+                  <option value="phi3.5:3.8b">phi3.5:3.8b (~2,2 GB · Tách chương tốt)</option>
+                </select>
+              </label>
+              <div class="seg">
+                <button class="btn small" id="aiCheckBtn" type="button">Kiểm tra máy</button>
+                <button class="btn small primary" id="aiPullBtn" type="button">Tải model</button>
+              </div>
+              <progress class="pod-prog" id="aiPullProg" max="100" value="0" hidden></progress>
+              <div class="pod-status" id="aiPullStatus">Dùng chung cho Tóm tắt AI, Podcast AI, Tách chương AI và Dịch AI.</div>
+              <div class="ai-chips" id="aiInstalledList" hidden></div>
+            </div>
           </div>
-          <div class="sum-body" id="sumBody">Nhấn nút “Tạo lại” để tóm tắt nhanh chương đang đọc (tự chạy offline không cần AI, hoặc dùng AI nếu bạn đã cấu hình API).</div>
-          <div class="pod-box" id="podBox">
+
+          <div class="ai-card">
+            <div class="sum-head">
+              <strong id="sumTitle">Tóm tắt nhanh chương</strong>
+              <button class="btn small" id="sumRefresh" type="button">Tạo lại</button>
+            </div>
+            <div class="sum-body" id="sumBody">Nhấn nút “Tạo lại” để tóm tắt nhanh chương đang đọc (tự chạy offline nếu chưa có AI, hoặc dùng model bạn đã cấu hình ở trên).</div>
+          </div>
+
+          <div class="ai-card pod-box" id="podBox">
             <div class="pod-head">
               <strong>Podcast chương này (2 giọng)</strong>
             </div>
@@ -131,6 +177,13 @@
                 <small>Đối thoại tự nhiên</small>
               </button>
             </div>
+            <label class="field"><span>Ngôn ngữ kịch bản</span>
+              <select id="podLang">
+                <option value="vi">Tiếng Việt (100% — tự dịch nếu sách ngoại ngữ)</option>
+                <option value="en">English (100% tiếng Anh)</option>
+                <option value="auto">Tự theo ngôn ngữ sách (đồng nhất 1 thứ tiếng)</option>
+              </select>
+            </label>
             <div class="pod-voices">
               <label class="field"><span>Host A</span><select id="podVoiceA"></select></label>
               <label class="field"><span>Host B</span><select id="podVoiceB"></select></label>
@@ -144,6 +197,17 @@
             <progress class="pod-prog" id="podProg" max="100" value="0" hidden></progress>
             <audio class="pod-audio" id="podAudio" controls hidden></audio>
             <a class="btn small" id="podDl" download="podcast.wav" hidden>Tải tệp .wav</a>
+          </div>
+
+          <div class="ai-card">
+            <div class="ai-card-head">
+              <strong>Tách chương thông minh</strong>
+            </div>
+            <div class="ch-tools" id="chTools">
+              <button class="btn small" id="rechapterAlgo" type="button" title="Phát hiện &amp; tách lại chương tự động (offline)">Tách tự động</button>
+              <button class="btn small primary" id="rechapterAi" type="button" title="Phân tích &amp; đặt tên chương bằng AI">Tách AI <em class="alpha-badge">ALPHA</em></button>
+            </div>
+            <div class="ch-status" id="chToolStatus" hidden></div>
           </div>
         </section>
 
@@ -205,7 +269,14 @@
         <option value="lexend">Lexend (dễ đọc, giảm mỏi mắt)</option>
       </select>
     </label>
-    <label class="field"><span>Giãn dòng <b id="lhOut">1,8</b></span><input id="lhRange" type="range" min="1.4" max="2.3" step="0.1" value="1.8"></label>
+    <label class="field"><span>Bố cục trang</span>
+      <select id="pageMode">
+        <option value="auto">Tự động (1 hoặc 2 trang)</option>
+        <option value="single">1 trang rộng (nhiều chữ)</option>
+        <option value="spread">2 trang (sách mở)</option>
+      </select>
+    </label>
+    <label class="field"><span>Giãn dòng <b id="lhOut">1,58</b></span><input id="lhRange" type="range" min="1.35" max="2.2" step="0.05" value="1.58"></label>
     <div class="subbox tr-box bg-box" id="bgBox">
       <div class="tr-head">
         <span>Hình nền đọc sách</span>
@@ -249,7 +320,7 @@
       <div class="wide tr-head">
         <span>Dịch sang tiếng Việt</span>
         <div class="seg">
-          <button class="btn small" id="sumBtn" type="button" title="Tóm tắt nhanh chương đang đọc bằng AI">Tóm tắt AI</button>
+          <button class="btn small" id="openAiFromTr" type="button" title="Mở Trung tâm AI (cấu hình API &amp; model nhỏ)">Trung tâm AI…</button>
           <button class="btn small" id="exportBtn" type="button" title="Xuất bản dịch chương hiện tại ra tệp .html song ngữ">Xuất chương</button>
           <button class="btn small" id="trClear" type="button">Xóa cache dịch</button>
         </div>
@@ -258,7 +329,7 @@
         <select id="trProvider">
           <option value="google">Google Dịch (miễn phí)</option>
           <option value="mymemory">MyMemory (miễn phí)</option>
-          <option value="ai">API AI (tương thích OpenAI)</option>
+          <option value="ai">API AI / Ollama (cấu hình ở tab AI)</option>
         </select>
       </label>
       <label class="field"><span>Ngôn ngữ gốc</span><select id="trSource"></select></label>
@@ -269,17 +340,12 @@
           <option value="vi">Chỉ tiếng Việt</option>
         </select>
       </label>
-      <div class="subbox" id="trAiBox" hidden>
-        <label class="field"><span>Địa chỉ API dịch</span><input type="text" id="trApiBase" placeholder="https://api.openai.com/v1" autocomplete="off"></label>
-        <label class="field"><span>Khóa API dịch</span><input type="password" id="trApiKey" autocomplete="off"></label>
-        <label class="field"><span>Model dịch</span><input type="text" id="trApiModel" placeholder="gpt-4o-mini" autocomplete="off"></label>
-      </div>
       <label class="field check wide"><input type="checkbox" id="trSpeak" checked><span>Đọc to bản dịch tiếng Việt khi bật dịch</span></label>
       <p class="hint wide">Mẹo: <b>bấm đúp vào bất kỳ từ nào</b> trong sách để tra nghĩa tiếng Việt nhanh, nghe phát âm và lưu vào kho từ vựng.</p>
     </div>
     <label class="field check" style="grid-column:1/-1"><input type="checkbox" id="autoRead" checked><span>Tự đọc to khi lật sang trang mới</span></label>
     <p class="notice warn" id="voiceNote" hidden style="grid-column:1/-1;margin:0"></p>
-          <div class="sp-ver" id="settingsVer">Máy đọc ebook · Phiên bản v1.8.1</div>
+          <div class="sp-ver" id="settingsVer">Máy đọc ebook · Phiên bản v1.9.0</div>
         </section>
 
         <section class="sp-pane sp-paste" id="panePaste" hidden>

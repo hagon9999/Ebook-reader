@@ -236,24 +236,41 @@
       + '\n\n— Tóm tắt nhanh offline (trích ' + picked.length + ' câu cốt lõi từ ' + items.length + ' câu, không cần AI).';
   }
 
-  function podcastScript(text, title, nameA, nameB, opts) {
+  function podcastScript(text, title, nameA, nameB, opts, targetLang) {
     var hasKey = !!(opts && opts.trApiKey && String(opts.trApiKey).trim());
     var hasCustomBase = !!(opts && opts.trApiBase && !/api\.openai\.com/i.test(opts.trApiBase));
     if (!hasKey && !hasCustomBase) {
       return Promise.reject(new Error('Chưa cấu hình API AI (OpenAI, Gemini, DeepSeek hoặc Ollama local) trong Cài đặt > Dịch sang tiếng Việt.'));
     }
-    var snippet = String(text || '').trim().slice(0, 10000);
+    var snippet = String(text || '').trim().slice(0, 12000);
     if (!snippet) return Promise.reject(new Error('Chưa có nội dung chương để tạo kịch bản.'));
     var a = nameA || 'Minh Anh';
     var b = nameB || 'Quang Huy';
-    var sysPrompt = 'Bạn là biên kịch podcast sách tiếng Việt. Hãy chuyển nội dung sau thành một đoạn trò chuyện ngắn, tự nhiên, cuốn hút (~2 phút, 10–14 lượt nói) giữa 2 người dẫn: '
-      + 'A (' + a + ') là người dẫn dắt, đặt câu hỏi gần gũi; B (' + b + ') là người chia sẻ ý chính, nêu ví dụ dễ hiểu. '
-      + 'BẮT BUỘC định dạng mỗi lượt trên một dòng bắt đầu bằng "A: " hoặc "B: ". Không dùng markdown, không ghi chú âm thanh trong ngoặc.';
-    var userMsg = (title ? 'Tiêu đề chương: ' + title + '\n\n' : '') + snippet;
+    var lang = targetLang === 'en' ? 'en' : 'vi';
+
+    var sysPrompt = lang === 'en'
+      ? 'You are a top-tier podcast scriptwriter. Turn the chapter below into a lively, natural, engaging 2-minute conversation (10-14 turns) between two hosts: '
+        + 'A (' + a + ') asks smart, curious questions and reacts naturally; B (' + b + ') explains the core ideas clearly with concrete takeaways. '
+        + 'STRICT RULES:\n'
+        + '1. Write 100% in natural English ONLY. NEVER mix in Vietnamese or any other language; translate any foreign title/quotes into natural English.\n'
+        + '2. Open with a crisp 1-sentence hook (avoid robotic "Welcome to the summary of...").\n'
+        + '3. Keep each turn short and conversational (1-2 sentences, easy to listen to when read aloud by TTS).\n'
+        + '4. Make it a real dialogue with reactions and follow-ups, NOT repetitive Q&A.\n'
+        + '5. Output ONLY lines starting strictly with "A: " or "B: ". No markdown, no bold, no stage directions or sound notes in brackets.'
+      : 'Bạn là biên kịch podcast sách chuyên nghiệp. Hãy chuyển nội dung chương dưới đây thành một cuộc trò chuyện tự nhiên, cuốn hút (~2 phút, 10–14 lượt) giữa 2 người dẫn: '
+        + 'A (' + a + ') dẫn dắt duyên dáng, đặt câu hỏi "tại sao/như thế nào" và phản hồi tự nhiên; B (' + b + ') phân tích ý chính rõ ràng, rút ra bài học thực tế dễ nhớ. '
+        + 'QUY TẮC BẮT BUỘC:\n'
+        + '1. TOÀN BỘ kịch bản (tiêu đề, lời chào, nội dung, ví dụ, lời kết) BẮT BUỘC viết 100% bằng TIẾNG VIỆT tự nhiên. TUYỆT ĐỐI KHÔNG xen kẽ tiếng Anh hay giữ nguyên câu trích dẫn ngoại ngữ — hãy dịch thoát ý hết sang tiếng Việt.\n'
+        + '2. Mở đầu bằng một câu dẫn/hook ngắn cuốn hút (tránh mở máy móc kiểu "Chào mừng đến với bản tóm tắt podcast ngắn cho...").\n'
+        + '3. Mỗi lượt chỉ 1–2 câu ngắn gọn, có nhịp nói đời thường để đọc bằng giọng TTS nghe mượt.\n'
+        + '4. Phải có tương tác qua lại, đồng tình hoặc bổ sung góc nhìn — KHÔNG hỏi–đáp rập khuôn.\n'
+        + '5. CHỈ xuất các dòng bắt đầu chính xác bằng "A: " hoặc "B: ". Không markdown, không in đậm, không ghi chú âm thanh hay hành động trong ngoặc.';
+
+    var userMsg = (title ? (lang === 'en' ? 'Chapter title: ' : 'Tiêu đề chương: ') + title + '\n\n' : '') + snippet;
     return aiChat([
       { role: 'system', content: sysPrompt },
       { role: 'user', content: userMsg }
-    ], opts, 0.55);
+    ], opts, 0.7);
   }
 
   function translateText(text, opts) {

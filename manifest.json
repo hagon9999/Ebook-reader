@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Máy đọc ebook",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "description": "Đọc đa định dạng (PDF, EPUB, DOCX, ODT, FB2, RTF, TXT, MD, HTML, SRT, VTT, CSV, JSON, ZIP), side panel hợp nhất, nhạc nền offline, tóm tắt & Podcast 2 giọng (Offline / AI Alpha).",
   "icons": {
     "16": "icons/icon16.png",

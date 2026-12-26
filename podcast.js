@@ -1,14 +1,13 @@
 /*
  * podcast.js - Tạo bản Podcast đối thoại 2 giọng cho từng chương
  *
- * Hỗ trợ 2 hướng:
- * 1) Offline (mẫu hỏi–đáp từ ý chính bằng Translator.summarizeOffline, không cần mạng/AI)
- * 2) AI viết kịch bản [ALPHA] (dùng API AI tương thích OpenAI qua Translator.podcastScript)
- *
- * Tổng hợp âm thanh:
- * - Ghép 2 giọng Piper offline (mặc định Minh Anh + Quang Huy trong gói CakeByVPBank)
- * - Đọc PCM từ từng WAV trả về bởi TTS.piper.synth(), chèn khoảng lặng tự nhiên (~340ms)
- * - Xuất thành 1 tệp WAV duy nhất để nghe ngay trong side panel hoặc tải về máy.
+ * Cải tiến v1.8.3:
+ * - Tự nhận diện ngôn ngữ chương (detectLanguage: 'vi' | 'en')
+ * - Bắt buộc kịch bản chỉ dùng DUY NHẤT 1 ngôn ngữ ('vi' / 'en' / 'auto')
+ * - Chế độ Offline tự dịch tiêu đề + các ý trích xuất nếu khác ngôn ngữ đích
+ * - Lời thoại 2 host tự nhiên, ngắn gọn, dễ nghe qua TTS (chống đọc lan man)
+ * - Làm sạch markdown/chú thích thừa trong kịch bản AI
+ * - Ghép 2 giọng Piper offline, chèn khoảng lặng tự nhiên (~340ms), xuất 1 tệp WAV.
  */
 (function () {
   'use strict';
@@ -23,45 +22,208 @@
       .trim();
   }
 
-  /* ---------- Hướng 1: Kịch bản hỏi–đáp Offline từ ý cốt lõi ---------- */
-  function buildOfflineScript(text, title, nameA, nameB) {
+  function cleanDialogueText(s) {
+    return String(s || '')
+      .replace(/\*\*|__|`/g, '')
+      .replace(/\[[^\]]*\]/g, '')
+      .replace(/\((?:cười|laughs?|music|nhạc|pause|dừng|thở dài|gật đầu)[^)]*\)/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* ---------- Nhận diện nhanh ngôn ngữ chương ('vi' hay 'en') ---------- */
+  function detectLanguage(text) {
+    var s = String(text || '').slice(0, 4000);
+    if (!s.trim()) return 'vi';
+    var viDiacritics = (s.match(/[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/gi) || []).length;
+    var letters = (s.match(/[A-Za-zÀ-ỹ]/g) || []).length || 1;
+    var viRatio = viDiacritics / letters;
+    if (viRatio >= 0.04) return 'vi';
+    var enHits = (s.toLowerCase().match(/\b(the|and|that|with|from|this|have|for|not|but|you|are|was|were|they|their|which|about)\b/g) || []).length;
+    if (enHits >= 4) return 'en';
+    return viDiacritics >= 3 ? 'vi' : 'en';
+  }
+
+  /* ---------- Tách ý quá dài để host đọc tự nhiên hơn ---------- */
+  function trimForTts(s, maxLen) {
+    var clean = cleanDialogueText(s);
+    if (clean.length <= maxLen) return clean;
+    var cut = clean.slice(0, maxLen);
+    var lastPunct = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '), cut.lastIndexOf(', '));
+    if (lastPunct > maxLen * 0.55) {
+      cut = cut.slice(0, lastPunct + (cut[lastPunct] === '.' ? 1 : 0));
+    }
+    return cut.replace(/[;,:\s]+$/, '').trim() + (/[.!?…]$/.test(cut) ? '' : '.');
+  }
+
+  /* ---------- Làm sạch kịch bản AI trả về (giữ đúng dòng A:/B:) ---------- */
+  function cleanAiScript(raw) {
+    var lines = String(raw || '').split(/\r?\n/);
+    var out = [];
+    lines.forEach(function (r) {
+      var line = r.trim().replace(/^#{1,4}\s*/, '');
+      if (!line) return;
+      var m = line.match(/^\*{0,2}(A|B|Host\s*1|Host\s*2)\*{0,2}\s*[:：\-]\s*(.+)$/i);
+      if (m) {
+        var spk = /^(b|host\s*2)$/i.test(m[1].trim()) ? 'B' : 'A';
+        var body = cleanDialogueText(m[2]);
+        if (body) out.push(spk + ': ' + body);
+      } else if (out.length > 0 && !/^(lưu ý|note|ghi chú|tiêu đề|title)/i.test(line)) {
+        var extra = cleanDialogueText(line);
+        if (extra) out[out.length - 1] += ' ' + extra;
+      }
+    });
+    return out.join('\n');
+  }
+
+  /* ---------- Hướng 1: Kịch bản hỏi–đáp Offline (đồng nhất 1 ngôn ngữ) ---------- */
+  async function buildOfflineScriptAsync(text, title, nameA, nameB, langPref, trOpts, onStatus) {
     var a = nameA || DEFAULT_HOST_A.label;
     var b = nameB || DEFAULT_HOST_B.label;
-    var chTitle = title || 'chương này';
+    var srcLang = detectLanguage(text + ' ' + (title || ''));
+    var targetLang = (langPref === 'vi' || langPref === 'en') ? langPref : srcLang;
+    var chTitle = String(title || (targetLang === 'en' ? 'this chapter' : 'chương này')).trim();
+
     var rawSum = (window.Translator && Translator.summarizeOffline)
       ? Translator.summarizeOffline(text, chTitle, 6)
-      : String(text || '').slice(0, 1200);
+      : String(text || '').slice(0, 1400);
 
     var points = rawSum.split(/\n+/)
       .map(function (l) { return l.trim(); })
       .filter(function (l) { return /^•/.test(l); })
       .map(stripBullet)
-      .filter(Boolean);
+      .filter(function (p) { return p.length >= 18; });
 
     if (!points.length) {
-      points = [String(text || '').replace(/\s+/g, ' ').trim().slice(0, 260)];
+      var fallback = String(text || '').replace(/\s+/g, ' ').trim();
+      if (fallback) points = [fallback.slice(0, 280)];
     }
 
-    var prompts = [
-      'Điểm đầu tiên đáng chú ý nhất trong ' + chTitle + ' là gì?',
-      'Ý tiếp theo nổi bật ra sao?',
-      'Vậy còn một chi tiết quan trọng khác nữa thì sao?',
-      'Nghe thú vị đấy, có điểm nào nên nhớ thêm không?',
-      'Còn phần chốt lại ý chính thì sao?',
-      'Và điểm cuối cùng khép lại phần này là gì?'
-    ];
+    // Dịch toàn bộ sang DUY NHẤT 1 ngôn ngữ đích nếu khác ngôn ngữ gốc
+    var needTranslate = (srcLang !== targetLang) && window.Translator && Translator.translate;
+    if (needTranslate) {
+      if (typeof onStatus === 'function') {
+        onStatus(targetLang === 'vi'
+          ? 'Đang dịch toàn bộ nội dung podcast sang tiếng Việt…'
+          : 'Translating podcast points to English…');
+      }
+      var effOpts = Object.assign({}, trOpts || {}, {
+        trProvider: (trOpts && trOpts.trProvider) ? trOpts.trProvider : 'google',
+        trSource: srcLang
+      });
+      if (targetLang === 'vi') {
+        try {
+          var tTitle = await Translator.translate(chTitle, effOpts);
+          if (tTitle) chTitle = tTitle;
+        } catch (e) {}
+        var translated = [];
+        for (var i = 0; i < points.length; i++) {
+          try {
+            var tv = await Translator.translate(points[i], effOpts);
+            translated.push(tv || points[i]);
+          } catch (e) {
+            translated.push(points[i]);
+          }
+        }
+        points = translated;
+      }
+    }
 
+    points = points.map(function (p) { return trimForTts(p, 260); }).filter(Boolean);
     var lines = [];
-    lines.push('A: Xin chào các bạn đang nghe bản tóm tắt podcast ngắn cho ' + chTitle + '. Hôm nay ' + a + ' và ' + b + ' sẽ điểm lại nhanh những ý cốt lõi nhất.');
-    lines.push('B: Chào ' + a + ' và mọi người. Mình tóm gọn lại thành ' + points.length + ' ý chính để dễ nắm bắt nhé.');
 
-    points.forEach(function (pt, idx) {
-      lines.push('A: ' + prompts[idx % prompts.length]);
-      lines.push('B: ' + pt);
-    });
+    if (targetLang === 'en') {
+      var enBridges = [
+        'What is the first idea that really stands out here?',
+        'Right, and what builds on that point next?',
+        'That makes sense. Is there another key detail worth keeping in mind?',
+        'Good catch. How does that tie into the rest of the chapter?',
+        'What else should a listener remember before moving on?',
+        'And how does this chapter wrap everything up?'
+      ];
+      var enReactions = [
+        'Exactly. ',
+        'To put it simply, ',
+        'What matters most is this: ',
+        'Another key takeaway is that ',
+        'Building on that, ',
+        'To finish off, '
+      ];
+      lines.push('A: Welcome back! Today ' + a + ' and ' + b + ' are unpacking ' + chTitle + ' in a quick two-minute recap.');
+      lines.push('B: Hey ' + a + '! There are ' + points.length + ' core ideas worth remembering from this chapter. Let us jump right in.');
+      points.forEach(function (pt, idx) {
+        lines.push('A: ' + enBridges[idx % enBridges.length]);
+        lines.push('B: ' + enReactions[idx % enReactions.length] + pt);
+      });
+      lines.push('A: Nice and clear. Thanks for walking through that, ' + b + '!');
+      lines.push('B: Anytime! See you all in the next chapter.');
+    } else {
+      var viBridges = [
+        'Điểm đầu tiên đáng chú ý nhất trong phần này là gì nhỉ?',
+        'Rõ hơn rồi đó. Vậy ý tiếp theo tác giả muốn nhấn mạnh là gì?',
+        'Nghe hợp lý đấy. Còn chi tiết nào khác mình dễ bỏ lỡ không?',
+        'Đúng là đáng suy ngẫm. Ý đó liên kết với phần tiếp theo ra sao?',
+        'Nếu chỉ nhớ thêm một ý nữa trước khi đọc tiếp, bạn chọn điều gì?',
+        'Vậy phần chốt lại quan trọng nhất của chương này là gì?'
+      ];
+      var viReactions = [
+        'Ý cốt lõi đầu tiên là: ',
+        'Tiếp theo, điểm thú vị nằm ở chỗ: ',
+        'Nói một cách gần gũi hơn thì: ',
+        'Ngoài ra, tác giả cũng nhấn mạnh: ',
+        'Một góc nhìn đáng nhớ khác là: ',
+        'Chốt lại, điều quan trọng nhất là: '
+      ];
+      lines.push('A: Chào mọi người, mình là ' + a + ' ngồi cùng ' + b + '. Hôm nay tụi mình cùng trò chuyện nhanh về ' + chTitle + ' nhé.');
+      lines.push('B: Chào ' + a + ' và các bạn! Phần này có khoảng ' + points.length + ' ý chính rất đáng nhớ, mình đi từng ý ngắn gọn thôi nha.');
+      points.forEach(function (pt, idx) {
+        lines.push('A: ' + viBridges[idx % viBridges.length]);
+        lines.push('B: ' + viReactions[idx % viReactions.length] + pt);
+      });
+      lines.push('A: Cảm ơn ' + b + ' đã tóm gọn dễ hiểu. Hy vọng mọi người thấy hữu ích trước khi lật sang trang mới!');
+      lines.push('B: Hẹn gặp lại các bạn ở chương kế tiếp nha!');
+    }
 
-    lines.push('A: Cảm ơn ' + b + '. Hy vọng bản podcast ngắn này giúp bạn nhớ nhanh nội dung trước khi đọc tiếp.');
-    lines.push('B: Hẹn gặp lại các bạn ở chương tiếp theo!');
+    return {
+      script: lines.join('\n'),
+      lang: targetLang,
+      srcLang: srcLang,
+      translated: !!needTranslate && targetLang === 'vi'
+    };
+  }
+
+  // Wrapper đồng bộ cũ để giữ tương thích nếu nơi khác gọi
+  function buildOfflineScript(text, title, nameA, nameB) {
+    var srcLang = detectLanguage(text + ' ' + (title || ''));
+    var a = nameA || DEFAULT_HOST_A.label;
+    var b = nameB || DEFAULT_HOST_B.label;
+    var chTitle = title || (srcLang === 'en' ? 'this chapter' : 'chương này');
+    var rawSum = (window.Translator && Translator.summarizeOffline)
+      ? Translator.summarizeOffline(text, chTitle, 6)
+      : String(text || '').slice(0, 1200);
+    var points = rawSum.split(/\n+/)
+      .map(function (l) { return l.trim(); })
+      .filter(function (l) { return /^•/.test(l); })
+      .map(stripBullet)
+      .filter(Boolean)
+      .map(function (p) { return trimForTts(p, 260); });
+    if (!points.length) points = [trimForTts(text, 260)];
+    var lines = [];
+    if (srcLang === 'en') {
+      lines.push('A: Welcome! ' + a + ' and ' + b + ' are covering ' + chTitle + '.');
+      points.forEach(function (pt) {
+        lines.push('A: What stands out next?');
+        lines.push('B: ' + pt);
+      });
+      lines.push('B: See you in the next chapter!');
+    } else {
+      lines.push('A: Chào mọi người, mình là ' + a + ' và ' + b + '. Hôm nay tụi mình nói nhanh về ' + chTitle + '.');
+      points.forEach(function (pt) {
+        lines.push('A: Ý tiếp theo đáng chú ý là gì?');
+        lines.push('B: ' + pt);
+      });
+      lines.push('B: Hẹn gặp lại các bạn ở chương kế tiếp!');
+    }
     return lines.join('\n');
   }
 
@@ -76,12 +238,14 @@
       if (m) {
         var tag = m[1].trim().toLowerCase();
         var speaker = (tag === 'b' || tag === 'host 2' || tag === 'host2' || tag.indexOf('quang') === 0) ? 'B' : 'A';
-        var content = m[2].replace(/\s+/g, ' ').trim();
+        var content = cleanDialogueText(m[2]);
         if (content) turns.push({ speaker: speaker, text: content });
       } else if (turns.length > 0) {
-        turns[turns.length - 1].text += ' ' + line;
+        var more = cleanDialogueText(line);
+        if (more) turns[turns.length - 1].text += ' ' + more;
       } else {
-        turns.push({ speaker: 'A', text: line });
+        var first = cleanDialogueText(line);
+        if (first) turns.push({ speaker: 'A', text: first });
       }
     });
     return turns;
@@ -198,7 +362,10 @@
   window.Podcast = {
     defaultHostA: DEFAULT_HOST_A,
     defaultHostB: DEFAULT_HOST_B,
+    detectLanguage: detectLanguage,
+    cleanAiScript: cleanAiScript,
     buildOfflineScript: buildOfflineScript,
+    buildOfflineScriptAsync: buildOfflineScriptAsync,
     parseScript: parseScript,
     renderPodcastWav: renderPodcastWav
   };
