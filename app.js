@@ -576,7 +576,6 @@
         appendTrSpan(span, vi);
         span.classList.toggle('vi-only', settings.trMode === 'vi');
         span.classList.toggle('side-by-side', settings.trMode === 'side-by-side');
-        span.classList.toggle('side-by-side', settings.trMode === 'side-by-side');
       }
     }
     return span;
@@ -617,6 +616,7 @@
       spread = (w >= 900 && !focusMode) ? true : (w >= 1020);
     }
     bookEl.classList.toggle('spread', spread);
+    bookEl.classList.toggle('is-sbs', sbs);
     var gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 44;
     flow.style.columnCount = spread ? '2' : '1';
     flow.style.columnGap = gap + 'px';
@@ -811,7 +811,6 @@
             appendTrSpan(j.span, vi);
             j.span.classList.toggle('vi-only', settings.trMode === 'vi');
             j.span.classList.toggle('side-by-side', settings.trMode === 'side-by-side');
-        span.classList.toggle('side-by-side', settings.trMode === 'side-by-side');
             scheduleRelayout();
           }).catch(function (e) {
             if (epoch === trEpoch && done === 0) toast('Lỗi dịch: ' + e.message, true);
@@ -848,10 +847,23 @@
     relayout(true);
   }
 
+  function syncTrButtons() {
+    var trBtn = $('trBtn');
+    if (trBtn) {
+      trBtn.classList.toggle('active', trEnabled);
+      trBtn.setAttribute('aria-pressed', trEnabled ? 'true' : 'false');
+    }
+    var sbsBtn = $('trSbsBtn');
+    if (sbsBtn) {
+      var isSbs = trEnabled && settings.trMode === 'side-by-side';
+      sbsBtn.classList.toggle('active', isSbs);
+      sbsBtn.setAttribute('aria-pressed', isSbs ? 'true' : 'false');
+    }
+  }
+
   function toggleTranslate() {
     trEnabled = !trEnabled;
-    $('trBtn').classList.toggle('active', trEnabled);
-    $('trBtn').setAttribute('aria-pressed', trEnabled ? 'true' : 'false');
+    syncTrButtons();
     if (trEnabled) {
       toast('Đã bật dịch sang tiếng Việt.');
       trEpoch++;
@@ -1136,8 +1148,11 @@
     lib: 'Tủ sách & Từ vựng',
     search: 'Tìm kiếm trong sách',
     sum: 'Trung tâm AI',
-    settings: 'Cài đặt đọc & giọng',
     paste: 'Dán văn bản',
+    look: 'Hiển thị & Hình nền',
+    amb: 'Nhạc nền đọc sách',
+    tr: 'Dịch sang tiếng Việt',
+    settings: 'Cài đặt giọng đọc',
     donate: 'Ủng hộ tác giả'
   };
   var activePanel = null;
@@ -1169,8 +1184,11 @@
       lib: 'paneLib',
       search: 'paneSearch',
       sum: 'paneSum',
-      settings: 'paneSettings',
       paste: 'panePaste',
+      look: 'paneLook',
+      amb: 'paneAmb',
+      tr: 'paneTr',
+      settings: 'paneSettings',
       donate: 'paneDonate'
     };
     Object.keys(panes).forEach(function (k) {
@@ -1677,6 +1695,29 @@
     $('bmBtn').addEventListener('click', toggleBookmark);
     $('libBtn').addEventListener('click', function () { togglePanel('lib', 'books'); });
     $('trBtn').addEventListener('click', toggleTranslate);
+    if ($('trSbsBtn')) {
+      $('trSbsBtn').addEventListener('click', function () {
+        if (trEnabled && settings.trMode === 'side-by-side') {
+          settings.trMode = 'bilingual';
+          if ($('trMode')) $('trMode').value = 'bilingual';
+          saveSettings();
+          refreshTranslationMode();
+          syncTrButtons();
+          toast('Đã chuyển sang song ngữ xếp dòng.');
+        } else {
+          settings.trMode = 'side-by-side';
+          if ($('trMode')) $('trMode').value = 'side-by-side';
+          saveSettings();
+          if (!trEnabled) {
+            toggleTranslate();
+          } else {
+            refreshTranslationMode();
+            syncTrButtons();
+          }
+          toast('Đã bật chế độ EN | VI (side-by-side).');
+        }
+      });
+    }
     $('tocBtn').addEventListener('click', function () { togglePanel('toc', 'ch'); });
     $('spClose').addEventListener('click', closePanel);
     $('scrim').addEventListener('click', closePanel);
@@ -1956,6 +1997,7 @@
       settings.trMode = this.value;
       saveSettings();
       refreshTranslationMode();
+      syncTrButtons();
     });
     $('trSpeak').addEventListener('change', function () {
       settings.trSpeak = this.checked;
@@ -2022,7 +2064,7 @@
   }
 
   function showAppVersion() {
-    var ver = '1.9.0';
+    var ver = '1.9.2';
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
         var m = chrome.runtime.getManifest();
