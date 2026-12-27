@@ -1,0 +1,22 @@
+{
+  "extName": {
+    "message": "Máy đọc ebook",
+    "description": "Tên tiện ích mở rộng"
+  },
+  "extDesc": {
+    "message": "Đọc ebook đa định dạng (PDF, EPUB, DOCX, TXT, MD...), dịch song ngữ EN-VI side-by-side, TTS offline, nhạc nền & Podcast 2 giọng.",
+    "description": "Mô tả tiện ích mở rộng"
+  },
+  "actionTitle": {
+    "message": "Mở Máy đọc ebook",
+    "description": "Chú thích nút trên thanh công cụ Chrome"
+  },
+  "contextReadSelection": {
+    "message": "Đọc đoạn này trong Máy đọc ebook",
+    "description": "Mục menu chuột phải"
+  },
+  "webTextFallback": {
+    "message": "Văn bản từ web",
+    "description": "Tiêu đề mặc định khi gửi văn bản từ trang web"
+  }
+}

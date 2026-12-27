@@ -350,16 +350,85 @@
 
     var pageParas = [];
     var totalChars = 0;
+    var heightHist = {};
+
+    function isItemBold(it, styles) {
+      var fn = it.fontName || '';
+      var fam = (styles && styles[fn] && styles[fn].fontFamily) ? String(styles[fn].fontFamily) : '';
+      return /bold|black|heavy|demi|semibold|extrabold/i.test(fn + ' ' + fam);
+    }
+    function isItemItalic(it, styles) {
+      var fn = it.fontName || '';
+      var fam = (styles && styles[fn] && styles[fn].fontFamily) ? String(styles[fn].fontFamily) : '';
+      return /italic|oblique|\bsl\b/i.test(fn + ' ' + fam);
+    }
 
     for (var p = 1; p <= numPages; p++) {
       var page = await pdf.getPage(p);
       var tc = await page.getTextContent();
       var items = (tc && tc.items) || [];
+      var styles = (tc && tc.styles) || {};
       var paras = [];
       var curLine = '';
+      var curLineMaxH = 0;
+      var curLineChars = 0;
+      var curLineBoldChars = 0;
+      var curLineItalicChars = 0;
       var curPara = '';
+      var curParaMaxH = 0;
+      var curParaChars = 0;
+      var curParaBoldChars = 0;
+      var curParaItalicChars = 0;
       var lastY = null;
       var lastH = 12;
+
+      function isListOrIndexBreak(prevLine, nextLine) {
+        if (!prevLine) return false;
+        if (/^[-•●▪◦*–—]\s+/.test(nextLine || '')) return true;
+        if (/^\d{1,3}[.)]\s+/.test(nextLine || '')) return true;
+        // Mục chỉ mục (Index) hoặc mục lục (TOC) kết thúc bằng số trang, ví dụ: "Objections, honoring, 235"
+        if (/(?:,\s*|\s+\.{2,}\s*)\d{1,4}(?:[–-]\d{1,4})?[;,]?$/.test(prevLine)) return true;
+        if (/[;]$/.test(prevLine) && prevLine.length <= 120) return true;
+        return false;
+      }
+
+      function flushLineToPara() {
+        var trimmedLine = curLine.replace(/\s+/g, ' ').trim();
+        if (trimmedLine) {
+          if (curPara) {
+            if (/[\p{L}]-\s*$/u.test(curPara)) curPara = curPara.replace(/-\s*$/, '') + trimmedLine;
+            else curPara += ' ' + trimmedLine;
+          } else {
+            curPara = trimmedLine;
+          }
+          if (curLineMaxH > curParaMaxH) curParaMaxH = curLineMaxH;
+          curParaChars += curLineChars;
+          curParaBoldChars += curLineBoldChars;
+          curParaItalicChars += curLineItalicChars;
+        }
+        curLine = '';
+        curLineMaxH = 0;
+        curLineChars = 0;
+        curLineBoldChars = 0;
+        curLineItalicChars = 0;
+      }
+
+      function flushPara() {
+        var t = curPara.trim();
+        if (t) {
+          paras.push({
+            text: t,
+            maxH: curParaMaxH || 12,
+            isBold: curParaChars > 0 && (curParaBoldChars / curParaChars) >= 0.72,
+            isItalic: curParaChars > 0 && (curParaItalicChars / curParaChars) >= 0.72
+          });
+        }
+        curPara = '';
+        curParaMaxH = 0;
+        curParaChars = 0;
+        curParaBoldChars = 0;
+        curParaItalicChars = 0;
+      }
 
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
@@ -370,48 +439,40 @@
 
         var newLine = (lastY !== null && y !== null && Math.abs(y - lastY) > Math.max(3, lastH * 0.45));
         if (newLine) {
-          var trimmedLine = curLine.replace(/\s+/g, ' ').trim();
+          var prevTrim = curLine.replace(/\s+/g, ' ').trim();
+          var nextPeek = str.replace(/\s+/g, ' ').trim();
+          var colJump = (lastY !== null && y !== null && (y - lastY) > Math.max(lastH, h) * 2.5);
           var gap = Math.abs(lastY - y);
-          var isParaBreak = gap > Math.max(lastH, h) * 1.45;
-          if (trimmedLine) {
-            if (curPara) {
-              // Nối từ bị gạch nối cuối dòng
-              if (/[\p{L}]-\s*$/u.test(curPara)) curPara = curPara.replace(/-\s*$/, '') + trimmedLine;
-              else curPara += ' ' + trimmedLine;
-            } else {
-              curPara = trimmedLine;
-            }
-          }
-          curLine = '';
-          if (isParaBreak && curPara.trim()) {
-            paras.push(curPara.trim());
-            curPara = '';
-          }
+          var isParaBreak = colJump || gap > Math.max(lastH, h) * 1.45 || isListOrIndexBreak(prevTrim, nextPeek);
+          flushLineToPara();
+          if (isParaBreak) flushPara();
         }
 
         curLine += str;
+        var sLen = str.trim().length;
+        if (sLen > 0) {
+          var bucket = Math.round(h * 2) / 2;
+          heightHist[bucket] = (heightHist[bucket] || 0) + sLen;
+          if (h > curLineMaxH) curLineMaxH = h;
+          curLineChars += sLen;
+          if (isItemBold(it, styles)) curLineBoldChars += sLen;
+          if (isItemItalic(it, styles)) curLineItalicChars += sLen;
+        }
         if (it.hasEOL) {
-          var el = curLine.replace(/\s+/g, ' ').trim();
-          if (el) {
-            if (curPara) {
-              if (/[\p{L}]-\s*$/u.test(curPara)) curPara = curPara.replace(/-\s*$/, '') + el;
-              else curPara += ' ' + el;
-            } else {
-              curPara = el;
-            }
-          }
-          curLine = '';
+          var elTrim = curLine.replace(/\s+/g, ' ').trim();
+          flushLineToPara();
+          if (isListOrIndexBreak(elTrim, '')) flushPara();
         }
         if (y !== null) lastY = y;
         lastH = h;
       }
 
-      var remLine = curLine.replace(/\s+/g, ' ').trim();
-      if (remLine) curPara = curPara ? (curPara + ' ' + remLine) : remLine;
-      if (curPara.trim()) paras.push(curPara.trim());
+      flushLineToPara();
+      flushPara();
 
-      var joined = paras.join(' ');
-      totalChars += joined.length;
+      var pageLen = 0;
+      paras.forEach(function (pm) { pageLen += pm.text.length; });
+      totalChars += pageLen;
       if (paras.length) pageParas.push({ page: p, paras: paras });
     }
 
@@ -419,10 +480,123 @@
       throw new Error('Không trích xuất được chữ từ tệp PDF này (có thể là PDF dạng ảnh/scan cần OCR).');
     }
 
+    // Xác định cỡ chữ thân bài phổ biến nhất (bodySize)
+    var bodySize = 11;
+    var bestWeight = 0;
+    Object.keys(heightHist).forEach(function (k) {
+      if (heightHist[k] > bestWeight) {
+        bestWeight = heightHist[k];
+        bodySize = Number(k) || 11;
+      }
+    });
+
+    function buildChapterFromPages(title, segPages) {
+      var texts = [];
+      var blocks = [];
+      segPages.forEach(function (pp) {
+        pp.paras.forEach(function (pm) {
+          var t = pm.text;
+          texts.push(t);
+          if (/^[-•●▪◦*–—]\s+/.test(t)) {
+            blocks.push({ type: 'li', ordered: false, text: t.replace(/^[-•●▪◦*–—]\s+/, '').trim() });
+          } else if (/^\d{1,3}[.)]\s+/.test(t) && t.length <= 420) {
+            blocks.push({ type: 'li', ordered: true, text: t.replace(/^\d{1,3}[.)]\s+/, '').trim() });
+          } else if (t.length <= 160 && pm.maxH >= bodySize * 1.32 && !/[.;,]$/.test(t)) {
+            blocks.push({ type: 'h', level: 3, text: t });
+          } else if (t.length <= 140 && (pm.maxH >= bodySize * 1.15 || pm.isBold) && !/[.;,]$/.test(t)) {
+            blocks.push({ type: 'h', level: 4, text: t });
+          } else if (pm.isItalic && t.length >= 60) {
+            blocks.push({ type: 'quote', text: t });
+          } else {
+            var blk = { type: 'p', text: t };
+            if (pm.isBold) blk.bold = true;
+            if (pm.isItalic) blk.italic = true;
+            blocks.push(blk);
+          }
+        });
+      });
+      return { title: title, paras: texts, blocks: blocks };
+    }
+
+    var outlineChapters = [];
+    try {
+      var rawOutline = await pdf.getOutline();
+      if (Array.isArray(rawOutline) && rawOutline.length) {
+        var flatOutline = [];
+        async function walkOutline(nodes, depth) {
+          if (!Array.isArray(nodes) || depth > 2) return;
+          for (var n = 0; n < nodes.length; n++) {
+            var node = nodes[n];
+            if (!node) continue;
+            var title = String(node.title || '').replace(/\s+/g, ' ').trim();
+            var pageNum = null;
+            try {
+              var dest = node.dest;
+              if (typeof dest === 'string') dest = await pdf.getDestination(dest);
+              if (Array.isArray(dest) && dest[0]) {
+                var pIdx = await pdf.getPageIndex(dest[0]);
+                if (typeof pIdx === 'number' && pIdx >= 0 && pIdx < numPages) {
+                  pageNum = pIdx + 1;
+                }
+              }
+            } catch (e) {}
+            if (title && pageNum !== null) {
+              flatOutline.push({ title: title, page: pageNum, depth: depth, order: flatOutline.length });
+            }
+            if (Array.isArray(node.items) && node.items.length) {
+              await walkOutline(node.items, depth + 1);
+            }
+          }
+        }
+        await walkOutline(rawOutline, 0);
+
+        // Sắp xếp theo số trang và gộp mục trùng trang bắt đầu
+        flatOutline.sort(function (a, b) {
+          return a.page !== b.page ? (a.page - b.page) : (a.order - b.order);
+        });
+        var dedupOutline = [];
+        for (var d = 0; d < flatOutline.length; d++) {
+          var cur = flatOutline[d];
+          var prev = dedupOutline.length ? dedupOutline[dedupOutline.length - 1] : null;
+          if (prev && prev.page === cur.page) {
+            if (cur.depth > prev.depth && prev.title.indexOf(cur.title) === -1 && cur.title.length < 100) {
+              prev.title = prev.title + ' — ' + cur.title;
+            }
+            continue;
+          }
+          dedupOutline.push({ title: cur.title, page: cur.page, depth: cur.depth });
+        }
+
+        if (dedupOutline.length >= 2) {
+          var firstMark = dedupOutline[0].page;
+          if (firstMark > 1) {
+            var frontPages = pageParas.filter(function (pp) { return pp.page < firstMark; });
+            if (frontPages.length) {
+              var fpStart = frontPages[0].page;
+              var fpEnd = frontPages[frontPages.length - 1].page;
+              var fpTitle = fpStart === fpEnd ? ('Trang ' + fpStart) : ('Trang ' + fpStart + '–' + fpEnd);
+              outlineChapters.push(buildChapterFromPages(fpTitle, frontPages));
+            }
+          }
+
+          for (var c = 0; c < dedupOutline.length; c++) {
+            var startP = dedupOutline[c].page;
+            var endP = (c + 1 < dedupOutline.length) ? (dedupOutline[c + 1].page - 1) : numPages;
+            if (endP < startP) continue;
+            var segPages = pageParas.filter(function (pp) { return pp.page >= startP && pp.page <= endP; });
+            if (!segPages.length) continue;
+            outlineChapters.push(buildChapterFromPages(dedupOutline[c].title, segPages));
+          }
+        }
+      }
+    } catch (e) {}
+
     var chapters = [];
-    if (pageParas.length <= 15) {
+    if (outlineChapters.length >= 2) {
+      chapters = outlineChapters;
+    } else if (pageParas.length <= 15) {
       pageParas.forEach(function (pp) {
-        chapters.push({ title: 'Trang ' + pp.page, paras: pp.paras });
+        chapters.push(buildChapterFromPages('Trang ' + pp.page, [pp]));
       });
     } else {
       var groupSize = 10;
@@ -430,20 +604,15 @@
         var chunk = pageParas.slice(k, k + groupSize);
         var pStart = chunk[0].page;
         var pEnd = chunk[chunk.length - 1].page;
-        var merged = [];
-        chunk.forEach(function (pp) {
-          pp.paras.forEach(function (t) { merged.push(t); });
-        });
-        chapters.push({
-          title: pStart === pEnd ? ('Trang ' + pStart) : ('Trang ' + pStart + '–' + pEnd),
-          paras: merged
-        });
+        var cTitle = pStart === pEnd ? ('Trang ' + pStart) : ('Trang ' + pStart + '–' + pEnd);
+        chapters.push(buildChapterFromPages(cTitle, chunk));
       }
     }
 
     return {
       key: 'pdf-' + hashStr(bookTitle + '|' + file.size + '|' + numPages),
       title: bookTitle,
+      totalPdfPages: numPages,
       chapters: chapters
     };
   }

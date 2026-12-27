@@ -290,6 +290,62 @@ body.focus-mode .workspace { margin-top: 0; }
 }
 .flow p + p { text-indent: 1.15em; }
 .flow p.tr-p, .flow p:has(.side-by-side) { text-indent: 0; text-align: left; }
+.flow h3.blk-h {
+  margin: .9em 0 .4em;
+  font: 700 1.08em/1.32 var(--font-read);
+  color: var(--fg);
+  break-after: avoid;
+  text-indent: 0;
+}
+.flow h4.blk-h {
+  margin: .75em 0 .32em;
+  font: 700 .98em/1.35 var(--font-read);
+  color: var(--fg);
+  break-after: avoid;
+  text-indent: 0;
+}
+.flow p.blk-bold { font-weight: 700; text-indent: 0; }
+.flow p.blk-italic { font-style: italic; }
+.flow blockquote.blk-quote {
+  margin: .65em 0;
+  padding: .45em .85em;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  border-radius: 0 6px 6px 0;
+  font-style: italic;
+  color: color-mix(in srgb, var(--fg) 88%, transparent);
+  break-inside: avoid;
+}
+.flow ul.blk-list, .flow ol.blk-list {
+  margin: .4em 0 .68em;
+  padding-left: 1.45em;
+  text-indent: 0;
+}
+.flow .blk-list li {
+  margin: .22em 0;
+  text-align: left;
+}
+.flow .blk-table-wrap {
+  margin: .6em 0 .75em;
+  overflow-x: auto;
+  break-inside: avoid;
+}
+.flow .blk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .86em;
+  line-height: 1.38;
+}
+.flow .blk-table th, .flow .blk-table td {
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  padding: 4px 7px;
+  text-align: left;
+  vertical-align: top;
+}
+.flow .blk-table th {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
 .ch-tools {
   display: grid;
   grid-template-columns: 1fr 1fr;

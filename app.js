@@ -24,6 +24,7 @@
   };
 
   var DEFAULT_SETTINGS = {
+    uiLang: 'auto',
     engine: 'web',
     voiceURI: '',
     piperVoiceId: (window.TTS && TTS.builtinVoices && TTS.builtinVoices[0] ? TTS.builtinVoices[0].id : ''),
@@ -273,14 +274,25 @@
   function splitSentences(text) {
     var clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!clean) return [];
-    var parts = clean.match(/[^.!?…;:\n]+[.!?…;:]+(?:\s+|$)|[^.!?…;:\n]+$/g) || [clean];
+    // Chỉ tách theo dấu kết thúc câu thực sự (. ! ? …), KHÔNG cắt vụn ở : hay ;
+    var parts = clean.match(/[^.!?…\n]+[.!?…]+(?:\s+|$)|[^.!?…\n]+$/g) || [clean];
     var out = [];
     parts.forEach(function (part) {
       var t = part.trim();
       if (!t) return;
-      if (t.length > 280) {
-        var chunks = t.match(/.{1,220}(?:\s+|$)|.{1,220}/g) || [t];
-        chunks.forEach(function (c) { if (c.trim()) out.push(c.trim()); });
+      if (t.length > 320) {
+        // Chỉ tách nhẹ khi câu quá dài để TTS đọc mượt hơn (ưu tiên ngắt sau ; hoặc :)
+        var sub = t.match(/[^;:\n]+[;:]+(?:\s+|$)|[^;:\n]+$/g) || [t];
+        sub.forEach(function (s) {
+          var st = s.trim();
+          if (!st) return;
+          if (st.length > 280) {
+            var chunks = st.match(/.{1,240}(?:\s+|$)|.{1,240}/g) || [st];
+            chunks.forEach(function (c) { if (c.trim()) out.push(c.trim()); });
+          } else {
+            out.push(st);
+          }
+        });
       } else {
         out.push(t);
       }
@@ -337,30 +349,83 @@
 
   function htmlDocToParas(doc) {
     var paras = [];
+    var blocks = [];
     var heading = '';
     var hEl = doc.querySelector('h1, h2, h3');
     if (hEl) heading = (hEl.textContent || '').replace(/\s+/g, ' ').trim();
-    var nodes = doc.body ? doc.body.querySelectorAll('p, li, blockquote, h1, h2, h3, h4, div') : [];
-    var seen = new Set();
+    var nodes = doc.body ? doc.body.querySelectorAll('table, p, li, blockquote, h1, h2, h3, h4, div') : [];
+    var lastText = '';
     nodes.forEach(function (el) {
-      if (el.tagName === 'DIV' && el.querySelector('p, div, li, blockquote, h1, h2, h3')) return;
-      if (el.tagName === 'H1' || el.tagName === 'H2' || el.tagName === 'H3') {
-        var ht = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (ht && ht === heading) return;
+      var tag = el.tagName;
+      if (el.closest && el.closest('table') && tag !== 'TABLE') return;
+      if (tag === 'TABLE') {
+        var rows = [];
+        el.querySelectorAll('tr').forEach(function (tr) {
+          if (rows.length >= 60) return;
+          var cells = [];
+          tr.querySelectorAll('th, td').forEach(function (td) {
+            cells.push((td.textContent || '').replace(/\s+/g, ' ').trim());
+          });
+          if (cells.some(Boolean)) rows.push(cells);
+        });
+        if (rows.length) {
+          blocks.push({ type: 'table', rows: rows });
+          rows.forEach(function (r) { paras.push(r.filter(Boolean).join(' | ')); });
+          lastText = '';
+        }
+        return;
+      }
+      if (tag === 'DIV' && el.querySelector('p, div, li, blockquote, table, h1, h2, h3, h4')) return;
+      if (tag === 'BLOCKQUOTE' && el.querySelector('p, li, table')) return;
+      if (el.closest && el.closest('blockquote') && tag === 'P') {
+        var qt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!qt || qt === lastText) return;
+        lastText = qt;
+        paras.push(qt);
+        blocks.push({ type: 'quote', text: qt });
+        return;
       }
       var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!txt || seen.has(txt)) return;
-      seen.add(txt);
+      if (!txt) return;
+      if ((tag === 'H1' || tag === 'H2' || tag === 'H3') && txt === heading) return;
+      if (txt === lastText) return;
+      lastText = txt;
       paras.push(txt);
+
+      if (tag === 'H1' || tag === 'H2' || tag === 'H3') {
+        blocks.push({ type: 'h', level: 3, text: txt });
+      } else if (tag === 'H4') {
+        blocks.push({ type: 'h', level: 4, text: txt });
+      } else if (tag === 'LI') {
+        var ordered = !!(el.parentElement && el.parentElement.tagName === 'OL');
+        blocks.push({ type: 'li', ordered: ordered, text: txt });
+      } else if (tag === 'BLOCKQUOTE') {
+        blocks.push({ type: 'quote', text: txt });
+      } else {
+        var blk = { type: 'p', text: txt };
+        var kids = el.children;
+        if (kids && kids.length === 1) {
+          var kTag = kids[0].tagName;
+          var kTxt = (kids[0].textContent || '').replace(/\s+/g, ' ').trim();
+          if (kTxt === txt) {
+            if (kTag === 'STRONG' || kTag === 'B') blk.bold = true;
+            else if (kTag === 'EM' || kTag === 'I') blk.italic = true;
+          }
+        }
+        blocks.push(blk);
+      }
     });
     if (paras.length === 0 && doc.body) {
       var raw = (doc.body.textContent || '').split(/\n+/);
       raw.forEach(function (r) {
         var t = r.trim();
-        if (t) paras.push(t);
+        if (t) {
+          paras.push(t);
+          blocks.push({ type: 'p', text: t });
+        }
       });
     }
-    return { heading: heading, paras: paras };
+    return { heading: heading, paras: paras, blocks: blocks };
   }
 
   function resolveZipPath(baseFile, rel) {
@@ -420,7 +485,7 @@
       var parsed = htmlDocToParas(hDoc);
       if (!parsed.paras.length) continue;
       var chTitle = parsed.heading || ('Chương ' + (chapters.length + 1));
-      chapters.push({ title: chTitle, paras: parsed.paras });
+      chapters.push({ title: chTitle, paras: parsed.paras, blocks: parsed.blocks });
     }
 
     if (!chapters.length) throw new Error('Không đọc được nội dung văn bản nào trong tệp EPUB.');
@@ -462,7 +527,7 @@
       return {
         key: 'html-' + hashStr(title + '|' + txt.slice(0, 300) + '|' + txt.length),
         title: title,
-        chapters: [{ title: parsed.heading || title, paras: parsed.paras.length ? parsed.paras : ['(Trống)'] }]
+        chapters: [{ title: parsed.heading || title, paras: parsed.paras.length ? parsed.paras : ['(Trống)'], blocks: parsed.blocks && parsed.blocks.length ? parsed.blocks : undefined }]
       };
     }
     var chs = textToChapters(txt, baseTitle);
@@ -529,17 +594,79 @@
     });
     flow.appendChild(h2);
 
-    (ch.paras || []).forEach(function (pText, pIdx) {
-      var p = document.createElement('p');
-      var parts = splitSentences(pText);
+    function appendSentenceNodes(container, text, pIdx, isHeading) {
+      var parts = splitSentences(text);
       parts.forEach(function (t) {
         var si = sentences.length;
-        sentences.push({ text: t, paraIdx: pIdx, isHeading: false });
-        p.appendChild(makeSentenceSpan(si, t));
-        p.appendChild(document.createTextNode(' '));
+        sentences.push({ text: t, paraIdx: pIdx, isHeading: !!isHeading });
+        container.appendChild(makeSentenceSpan(si, t));
+        container.appendChild(document.createTextNode(' '));
       });
-      flow.appendChild(p);
-    });
+    }
+
+    if (ch.blocks && ch.blocks.length) {
+      var curList = null;
+      var curListTag = '';
+      ch.blocks.forEach(function (blk, bIdx) {
+        if (!blk) return;
+        if (blk.type === 'li') {
+          var listTag = blk.ordered ? 'ol' : 'ul';
+          if (!curList || curListTag !== listTag) {
+            curList = document.createElement(listTag);
+            curList.className = 'blk-list';
+            curListTag = listTag;
+            flow.appendChild(curList);
+          }
+          var li = document.createElement('li');
+          appendSentenceNodes(li, blk.text || '', bIdx, false);
+          curList.appendChild(li);
+          return;
+        }
+        curList = null;
+        curListTag = '';
+
+        if (blk.type === 'h') {
+          var hTag = blk.level === 4 ? 'h4' : 'h3';
+          var hx = document.createElement(hTag);
+          hx.className = 'blk-h';
+          appendSentenceNodes(hx, blk.text || '', bIdx, true);
+          flow.appendChild(hx);
+        } else if (blk.type === 'quote') {
+          var bq = document.createElement('blockquote');
+          bq.className = 'blk-quote';
+          appendSentenceNodes(bq, blk.text || '', bIdx, false);
+          flow.appendChild(bq);
+        } else if (blk.type === 'table' && Array.isArray(blk.rows) && blk.rows.length) {
+          var wrap = document.createElement('div');
+          wrap.className = 'blk-table-wrap';
+          var tbl = document.createElement('table');
+          tbl.className = 'blk-table';
+          blk.rows.forEach(function (row, rIdx) {
+            var tr = document.createElement('tr');
+            row.forEach(function (cell) {
+              var td = document.createElement(rIdx === 0 ? 'th' : 'td');
+              td.textContent = cell || '';
+              tr.appendChild(td);
+            });
+            tbl.appendChild(tr);
+          });
+          wrap.appendChild(tbl);
+          flow.appendChild(wrap);
+        } else {
+          var p = document.createElement('p');
+          if (blk.bold) p.classList.add('blk-bold');
+          if (blk.italic) p.classList.add('blk-italic');
+          appendSentenceNodes(p, blk.text || '', bIdx, false);
+          flow.appendChild(p);
+        }
+      });
+    } else {
+      (ch.paras || []).forEach(function (pText, pIdx) {
+        var p = document.createElement('p');
+        appendSentenceNodes(p, pText, pIdx, false);
+        flow.appendChild(p);
+      });
+    }
 
     if (ci === book.chapters.length - 1) {
       var end = document.createElement('p');
@@ -676,7 +803,8 @@
     $('seek').max = String(pageCount);
     $('seek').value = String(pageIdx + 1);
     $('seekLabel').textContent = 'Trang ' + (pageIdx + 1) + '/' + pageCount;
-    $('folio').textContent = 'Chương ' + (chIdx + 1) + '/' + totalCh + '  ·  Trang ' + (pageIdx + 1) + '/' + pageCount + '  ·  ' + pct + '%';
+    var pdfInfo = (book && book.totalPdfPages) ? ('  ·  PDF ' + book.totalPdfPages + ' trang') : '';
+    $('folio').textContent = 'Chương ' + (chIdx + 1) + '/' + totalCh + '  ·  Trang ' + (pageIdx + 1) + '/' + pageCount + '  ·  ' + pct + '%' + pdfInfo;
 
     var atStart = chIdx === 0 && pageIdx === 0;
     var atEnd = (!book || chIdx >= book.chapters.length - 1) && pageIdx >= pageCount - 1;
@@ -1178,7 +1306,7 @@
     var sp = $('sidePanel');
     activePanel = name;
     sp.hidden = false;
-    $('spTitle').textContent = PANEL_TITLES[name] || 'Công cụ';
+    $('spTitle').textContent = window.I18N ? I18N.t('panel_' + name) : (PANEL_TITLES[name] || 'Công cụ');
     var panes = {
       toc: 'paneToc',
       lib: 'paneLib',
@@ -1863,6 +1991,10 @@
     $('apiModel').value = settings.apiModel;
     $('apiVoice').value = settings.apiVoice;
     $('trProvider').value = settings.trProvider;
+    if ($('uiLang')) {
+      $('uiLang').value = settings.uiLang || 'auto';
+      if (window.I18N) I18N.setLang(settings.uiLang || 'auto');
+    }
     $('trMode').value = settings.trMode;
     $('trApiBase').value = settings.trApiBase;
     $('trApiKey').value = settings.trApiKey;
@@ -1993,6 +2125,18 @@
       settings.trSource = this.value;
       saveSettings();
     });
+    if ($('uiLang')) {
+      $('uiLang').addEventListener('change', function () {
+        settings.uiLang = this.value;
+        saveSettings();
+        if (window.I18N) {
+          I18N.setLang(settings.uiLang);
+          if (activePanel && $('spTitle')) $('spTitle').textContent = I18N.t('panel_' + activePanel);
+          showAppVersion();
+          toast(I18N.t('langChangedToast'));
+        }
+      });
+    }
     $('trMode').addEventListener('change', function () {
       settings.trMode = this.value;
       saveSettings();
@@ -2064,7 +2208,7 @@
   }
 
   function showAppVersion() {
-    var ver = '1.9.2';
+    var ver = '1.10.3';
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
         var m = chrome.runtime.getManifest();
@@ -2072,9 +2216,9 @@
       }
     } catch (e) {}
     var b = $('appVer');
-    if (b) { b.textContent = 'v' + ver; b.title = 'Máy đọc ebook phiên bản v' + ver; }
+    if (b) { b.textContent = 'v' + ver; b.title = (window.I18N ? I18N.t('verTitle') : 'Phiên bản hiện tại') + ' v' + ver; }
     var sv = $('settingsVer');
-    if (sv) sv.textContent = 'Máy đọc ebook · Phiên bản v' + ver;
+    if (sv) sv.textContent = window.I18N ? I18N.t('settingsVerTpl', { ver: ver }) : ('Máy đọc ebook · Phiên bản v' + ver);
   }
 
   /* ---------- Nhạc nền đọc sách (Ambient) ---------- */

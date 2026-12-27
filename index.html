@@ -13,8 +13,8 @@
 <div class="wrap">
   <header class="top" id="topBar">
     <div class="brand">
-      <div class="brand-meta"><small>Đang đọc</small><span class="ver-badge" id="appVer" title="Phiên bản hiện tại">v1.9.2</span></div>
-      <h1 id="bookTitle">Máy đọc ebook</h1>
+      <div class="brand-meta"><small data-i18n="readingNow">Đang đọc</small><span class="ver-badge" id="appVer" data-i18n-title="verTitle" title="Phiên bản hiện tại">v1.10.3</span></div>
+      <h1 id="bookTitle" data-i18n="appName">Máy đọc ebook</h1>
     </div>
     <div class="actions">
       <button class="btn icon-only" id="ambBtn" type="button" aria-pressed="false" aria-label="Nhạc nền đọc sách" title="Bật/tắt nhạc nền dịu nhẹ"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
@@ -22,14 +22,14 @@
       <button class="btn icon-only" id="focusBtn" type="button" aria-pressed="false" aria-label="Chế độ tập trung" title="Chế độ tập trung (phím F)"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
       <button class="btn icon-only" id="searchBtn" type="button" aria-label="Tìm trong sách" title="Tìm kiếm toàn sách (Ctrl+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="btn icon-only" id="bmBtn" type="button" aria-label="Đánh dấu câu đang đọc" title="Đánh dấu câu hiện tại (Bookmark)"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
-      <button class="btn" id="libBtn" type="button" title="Tủ sách cá nhân & Từ vựng đã lưu"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Tủ sách</button>
-      <button class="btn" id="trBtn" type="button" aria-pressed="false" title="Bật/tắt dịch trang sang tiếng Việt"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>Dịch VI</button>
+      <button class="btn" id="libBtn" type="button" title="Tủ sách cá nhân & Từ vựng đã lưu"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="libBtn">Tủ sách</span></button>
+      <button class="btn" id="trBtn" type="button" aria-pressed="false" title="Bật/tắt dịch trang sang tiếng Việt"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span data-i18n="trBtn">Dịch VI</span></button>
       <button class="btn sbs-quick-btn" id="trSbsBtn" type="button" aria-pressed="false" title="Chế độ song ngữ side-by-side (trái EN · phải VI)">EN | VI</button>
-      <button class="btn" id="tocBtn" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Mục lục</button>
-      <label class="btn primary file-btn" for="file"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Mở ebook</label>
+      <button class="btn" id="tocBtn" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i18n="tocBtn">Mục lục</span></button>
+      <label class="btn primary file-btn" for="file"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="openEbook">Mở ebook</span></label>
       <input class="sr" id="file" type="file" accept=".pdf,.epub,.docx,.odt,.fb2,.rtf,.txt,.text,.md,.markdown,.html,.htm,.xhtml,.log,.srt,.vtt,.csv,.tsv,.json,.zip,application/pdf,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,application/zip,text/plain,text/html,text/markdown,text/csv,application/json">
-      <button class="btn" id="pasteBtn" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Dán văn bản</button>
-      <button class="btn donate-btn" id="donateBtn" type="button" title="Ủng hộ tác giả (MoMo / PayPal)"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Ủng hộ</button>
+      <button class="btn" id="pasteBtn" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span data-i18n="pasteBtn">Dán văn bản</span></button>
+      <button class="btn donate-btn" id="donateBtn" type="button" title="Ủng hộ tác giả (MoMo / PayPal)"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span data-i18n="donateBtn">Ủng hộ</span></button>
     </div>
   </header>
 
@@ -40,7 +40,7 @@
   <div class="stage" id="stage">
     <button class="edge" id="edgePrev" type="button" aria-label="Lật về trang trước" title="Trang trước (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="book" id="book">
-      <div class="sbs-head" id="sbsHead" aria-hidden="true"><span>Bản gốc (EN)</span><span>Tiếng Việt (VI)</span></div>
+      <div class="sbs-head" id="sbsHead" aria-hidden="true"><span data-i18n="sbsOrig">Bản gốc (EN)</span><span data-i18n="sbsVi">Tiếng Việt (VI)</span></div>
       <div class="view" id="view"><article class="flow" id="reader"></article></div>
       <div class="folio" id="folio"></div>
     </div>
@@ -55,45 +55,45 @@
       </div>
 
       <div class="sp-nav" role="tablist" aria-label="Chọn chức năng">
-        <button class="sp-tab" data-panel="toc" type="button" role="tab" title="Mục lục & Đánh dấu">
+        <button class="sp-tab" data-panel="toc" type="button" role="tab" data-i18n-title="panel_toc" title="Mục lục & Đánh dấu">
           <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-          <span>Mục lục</span>
+          <span data-i18n="tabToc">Mục lục</span>
         </button>
         <button class="sp-tab" data-panel="lib" type="button" role="tab" title="Tủ sách & Từ vựng">
           <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <span>Tủ sách</span>
+          <span data-i18n="tabLib">Tủ sách</span>
         </button>
         <button class="sp-tab" data-panel="search" type="button" role="tab" title="Tìm trong sách (Ctrl+F)">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span>Tìm</span>
+          <span data-i18n="tabSearch">Tìm</span>
         </button>
         <button class="sp-tab" data-panel="sum" type="button" role="tab" title="Trung tâm AI (Model, Tóm tắt, Podcast, Tách chương)">
           <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.9L19 9.8l-4.2 3.1 1.4 5.1L12 15.2 7.8 18l1.4-5.1L5 9.8l5.1-1.9z"/></svg>
-          <span>AI</span>
+          <span data-i18n="tabAi">AI</span>
         </button>
         <button class="sp-tab" data-panel="paste" type="button" role="tab" title="Dán văn bản">
           <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span>Dán</span>
+          <span data-i18n="tabPaste">Dán</span>
         </button>
         <button class="sp-tab" data-panel="look" type="button" role="tab" title="Hiển thị, phông chữ & Hình nền">
           <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-          <span>Hiển thị</span>
+          <span data-i18n="tabLook">Hiển thị</span>
         </button>
         <button class="sp-tab" data-panel="amb" type="button" role="tab" title="Nhạc nền đọc sách (offline)">
           <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          <span>Nhạc nền</span>
+          <span data-i18n="tabAmb">Nhạc nền</span>
         </button>
         <button class="sp-tab" data-panel="tr" type="button" role="tab" title="Dịch sang tiếng Việt">
           <svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
-          <span>Dịch</span>
+          <span data-i18n="tabTr">Dịch</span>
         </button>
         <button class="sp-tab" data-panel="settings" type="button" role="tab" title="Cài đặt giọng đọc">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
-          <span>Cài đặt</span>
+          <span data-i18n="tabSettings">Cài đặt</span>
         </button>
         <button class="sp-tab sp-tab-donate" data-panel="donate" type="button" role="tab" title="Ủng hộ tác giả (MoMo / PayPal)">
           <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          <span>Ủng hộ</span>
+          <span data-i18n="tabDonate">Ủng hộ</span>
         </button>
       </div>
 
@@ -104,7 +104,7 @@
             <button class="dtab" id="tabBm" type="button" role="tab" aria-selected="false">Đánh dấu (<span id="bmCount">0</span>)</button>
           </div>
           <div class="ch-tools ch-tools-single">
-            <button class="btn small" id="tocOpenAi" type="button" title="Mở Trung tâm AI để tách chương bằng thuật toán hoặc AI">Tách chương (AI / Thuật toán)…</button>
+            <button class="btn small" id="tocOpenAi" type="button" data-i18n="tocOpenAi">Tách chương (AI / Thuật toán)…</button>
           </div>
           <ol class="sp-list" id="tocList"></ol>
           <ol class="sp-list" id="bmList" hidden></ol>
@@ -112,7 +112,7 @@
 
         <section class="sp-pane" id="paneLib" hidden>
           <div class="drawer-tabs" role="tablist">
-            <button class="dtab active" id="ltBooks" type="button" role="tab" aria-selected="true">Sách gần đây</button>
+            <button class="dtab active" id="ltBooks" type="button" role="tab" aria-selected="true" data-i18n="libRecent">Sách gần đây</button>
             <button class="dtab" id="ltVocab" type="button" role="tab" aria-selected="false">Từ vựng (<span id="vocabCount">0</span>)</button>
           </div>
           <div id="libBooksPane" class="lib-list"></div>
@@ -121,8 +121,8 @@
 
         <section class="sp-pane" id="paneSearch" hidden>
           <div class="search-bar">
-            <input type="text" id="searchInput" placeholder="Nhập từ khóa, tên nhân vật..." aria-label="Từ khóa tìm kiếm">
-            <button class="btn primary small" id="searchGo" type="button">Tìm</button>
+            <input type="text" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="Nhập từ khóa, tên nhân vật..." aria-label="Từ khóa tìm kiếm">
+            <button class="btn primary small" id="searchGo" type="button" data-i18n="searchGo">Tìm</button>
           </div>
           <div class="search-meta" id="searchMeta"></div>
           <ol class="search-results" id="searchResults"></ol>
@@ -131,17 +131,17 @@
         <section class="sp-pane sp-ai" id="paneSum" hidden>
           <div class="ai-card" id="aiModelBox">
             <div class="ai-card-head">
-              <strong>Cấu hình AI &amp; Model nhỏ</strong>
-              <span class="ai-badge-local" id="aiModeBadge">Tự động</span>
+              <strong data-i18n="aiConfigTitle">Cấu hình AI &amp; Model nhỏ</strong>
+              <span class="ai-badge-local" id="aiModeBadge" data-i18n="aiModeAuto">Tự động</span>
             </div>
             <div class="pod-modes ai-presets" role="group" aria-label="Chọn nguồn AI nhanh">
               <button class="pod-mode" id="aiPresetCloud" type="button">
-                <span>API đám mây</span>
+                <span data-i18n="aiPresetCloud">API đám mây</span>
                 <small>OpenAI / Gemini / DeepSeek</small>
               </button>
               <button class="pod-mode" id="aiPresetOllama" type="button">
-                <span>Ollama trên máy</span>
-                <small>Offline · Không tốn phí</small>
+                <span data-i18n="aiPresetOllama">Ollama trên máy</span>
+                <small data-i18n="aiPresetOllamaSub">Offline · Không tốn phí</small>
               </button>
             </div>
             <div class="subbox ai-api-fields" id="trAiBox">
@@ -150,7 +150,7 @@
               <label class="field"><span>Model đang dùng</span><input type="text" id="trApiModel" placeholder="qwen2.5:3b hoặc gpt-4o-mini" autocomplete="off"></label>
             </div>
             <div class="ai-ollama-box" id="aiOllamaBox">
-              <label class="field"><span>Tải thêm model nhỏ (qua Ollama)</span>
+              <label class="field"><span data-i18n="aiPullLabel">Tải thêm model nhỏ (qua Ollama)</span>
                 <select id="aiPullModel">
                   <option value="qwen2.5:1.5b">qwen2.5:1.5b (~1,0 GB · Siêu nhẹ, TV tốt)</option>
                   <option value="qwen2.5:3b" selected>qwen2.5:3b (~1,9 GB · Khuyên dùng cho TV)</option>
@@ -160,8 +160,8 @@
                 </select>
               </label>
               <div class="seg">
-                <button class="btn small" id="aiCheckBtn" type="button">Kiểm tra máy</button>
-                <button class="btn small primary" id="aiPullBtn" type="button">Tải model</button>
+                <button class="btn small" id="aiCheckBtn" type="button" data-i18n="aiCheckBtn">Kiểm tra máy</button>
+                <button class="btn small primary" id="aiPullBtn" type="button" data-i18n="aiPullBtn">Tải model</button>
               </div>
               <progress class="pod-prog" id="aiPullProg" max="100" value="0" hidden></progress>
               <div class="pod-status" id="aiPullStatus">Dùng chung cho Tóm tắt AI, Podcast AI, Tách chương AI và Dịch AI.</div>
@@ -171,27 +171,27 @@
 
           <div class="ai-card">
             <div class="sum-head">
-              <strong id="sumTitle">Tóm tắt nhanh chương</strong>
-              <button class="btn small" id="sumRefresh" type="button">Tạo lại</button>
+              <strong id="sumTitle" data-i18n="sumTitle">Tóm tắt nhanh chương</strong>
+              <button class="btn small" id="sumRefresh" type="button" data-i18n="sumRefresh">Tạo lại</button>
             </div>
             <div class="sum-body" id="sumBody">Nhấn nút “Tạo lại” để tóm tắt nhanh chương đang đọc (tự chạy offline nếu chưa có AI, hoặc dùng model bạn đã cấu hình ở trên).</div>
           </div>
 
           <div class="ai-card pod-box" id="podBox">
             <div class="pod-head">
-              <strong>Podcast chương này (2 giọng)</strong>
+              <strong data-i18n="podTitle">Podcast chương này (2 giọng)</strong>
             </div>
             <div class="pod-modes" role="radiogroup" aria-label="Chế độ tạo kịch bản podcast">
               <button class="pod-mode active" id="podModeOffline" type="button" data-mode="offline">
                 <span>Offline</span>
-                <small>Hỏi–đáp nhanh</small>
+                <small data-i18n="podOfflineSub">Hỏi–đáp nhanh</small>
               </button>
               <button class="pod-mode" id="podModeAi" type="button" data-mode="ai">
                 <span>AI kịch bản <em class="alpha-badge" title="Tính năng đang thử nghiệm / phát triển">ALPHA</em></span>
-                <small>Đối thoại tự nhiên</small>
+                <small data-i18n="podAiSub">Đối thoại tự nhiên</small>
               </button>
             </div>
-            <label class="field"><span>Ngôn ngữ kịch bản</span>
+            <label class="field"><span data-i18n="podLangLabel">Ngôn ngữ kịch bản</span>
               <select id="podLang">
                 <option value="vi">Tiếng Việt (100% — tự dịch nếu sách ngoại ngữ)</option>
                 <option value="en">English (100% tiếng Anh)</option>
@@ -203,8 +203,8 @@
               <label class="field"><span>Host B</span><select id="podVoiceB"></select></label>
             </div>
             <div class="seg">
-              <button class="btn small" id="podScriptBtn" type="button">Tạo kịch bản</button>
-              <button class="btn small primary" id="podRenderBtn" type="button">Tạo &amp; Nghe</button>
+              <button class="btn small" id="podScriptBtn" type="button" data-i18n="podScriptBtn">Tạo kịch bản</button>
+              <button class="btn small primary" id="podRenderBtn" type="button" data-i18n="podRenderBtn">Tạo &amp; Nghe</button>
             </div>
             <textarea class="pod-script" id="podScript" placeholder="Kịch bản dạng A: ... / B: ... sẽ hiện ở đây (bạn có thể chỉnh sửa trước khi tạo âm thanh)."></textarea>
             <div class="pod-status" id="podStatus"></div>
@@ -215,10 +215,10 @@
 
           <div class="ai-card">
             <div class="ai-card-head">
-              <strong>Tách chương thông minh</strong>
+              <strong data-i18n="rechapterTitle">Tách chương thông minh</strong>
             </div>
             <div class="ch-tools" id="chTools">
-              <button class="btn small" id="rechapterAlgo" type="button" title="Phát hiện &amp; tách lại chương tự động (offline)">Tách tự động</button>
+              <button class="btn small" id="rechapterAlgo" type="button" title="Phát hiện &amp; tách lại chương tự động (offline)"><span data-i18n="rechapterAlgo">Tách tự động</span></button>
               <button class="btn small primary" id="rechapterAi" type="button" title="Phân tích &amp; đặt tên chương bằng AI">Tách AI <em class="alpha-badge">ALPHA</em></button>
             </div>
             <div class="ch-status" id="chToolStatus" hidden></div>
@@ -226,20 +226,27 @@
         </section>
 
         <section class="sp-pane sp-settings" id="paneSettings" hidden>
-    <label class="field"><span>Nguồn giọng đọc</span>
+    <label class="field"><span data-i18n="uiLangLabel">Ngôn ngữ giao diện</span>
+      <select id="uiLang">
+        <option value="auto" data-i18n="uiLangAuto">Tự động (theo trình duyệt)</option>
+        <option value="vi">Tiếng Việt</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <label class="field"><span data-i18n="engineLabel">Nguồn giọng đọc</span>
       <select id="engine">
         <option value="web">Giọng của thiết bị</option>
         <option value="piper">Piper offline (tải model tiếng Việt)</option>
         <option value="api">API TTS (tương thích OpenAI)</option>
       </select>
     </label>
-    <label class="field" id="webBox"><span>Giọng đọc</span><select id="voice"></select></label>
+    <label class="field" id="webBox"><span data-i18n="voiceLabel">Giọng đọc</span><select id="voice"></select></label>
     <div class="subbox" id="piperBox" hidden>
-      <label class="field"><span>Giọng Piper</span><select id="piperVoice"></select></label>
+      <label class="field"><span data-i18n="piperVoiceLabel">Giọng Piper</span><select id="piperVoice"></select></label>
       <div class="field"><span id="piperState"></span>
         <div class="seg">
-          <button class="btn small" id="piperGet" type="button">Tải giọng</button>
-          <button class="btn small" id="piperDel" type="button">Xóa khỏi máy</button>
+          <button class="btn small" id="piperGet" type="button" data-i18n="piperGet">Tải giọng</button>
+          <button class="btn small" id="piperDel" type="button" data-i18n="piperDel">Xóa khỏi máy</button>
         </div>
         <progress id="piperProg" hidden></progress>
       </div>
@@ -258,9 +265,9 @@
       <label class="field"><span>Tên giọng</span><input type="text" id="apiVoice" placeholder="alloy" autocomplete="off"></label>
       <p class="hint wide">Trang gọi <code>POST {địa chỉ}/audio/speech</code>. Máy chủ tự dựng phải bật CORS cho trang này.</p>
     </div>
-    <div class="field"><span>Nghe thử</span><button class="btn small" id="testVoice" type="button">Thử giọng</button></div>
-    <label class="field"><span>Tốc độ <b id="rateOut">1,0×</b></span><input id="rate" type="range" min="0.6" max="2" step="0.1" value="1"></label>
-    <label class="field"><span>Hẹn giờ tắt <b id="sleepOut"></b></span>
+    <div class="field"><span data-i18n="testVoiceLabel">Nghe thử</span><button class="btn small" id="testVoice" type="button" data-i18n="testVoiceBtn">Thử giọng</button></div>
+    <label class="field"><span><span data-i18n="rateLabel">Tốc độ</span> <b id="rateOut">1,0×</b></span><input id="rate" type="range" min="0.6" max="2" step="0.1" value="1"></label>
+    <label class="field"><span><span data-i18n="sleepLabel">Hẹn giờ tắt</span> <b id="sleepOut"></b></span>
       <select id="sleep">
         <option value="0">Không hẹn giờ</option>
         <option value="15">Sau 15 phút</option>
@@ -270,40 +277,40 @@
         <option value="chapter">Khi hết chương</option>
       </select>
     </label>
-    <label class="field check" style="grid-column:1/-1"><input type="checkbox" id="autoRead" checked><span>Tự đọc to khi lật sang trang mới</span></label>
+    <label class="field check" style="grid-column:1/-1"><input type="checkbox" id="autoRead" checked><span data-i18n="autoReadLabel">Tự đọc to khi lật sang trang mới</span></label>
     <p class="notice warn" id="voiceNote" hidden style="grid-column:1/-1;margin:0"></p>
-          <div class="sp-ver" id="settingsVer">Máy đọc ebook · Phiên bản v1.9.2</div>
+          <div class="sp-ver" id="settingsVer">Máy đọc ebook · Phiên bản v1.10.3</div>
         </section>
 
         <section class="sp-pane sp-settings" id="paneLook" hidden>
-    <div class="field"><span>Cỡ chữ <b id="fsOut"></b></span>
+    <div class="field"><span><span data-i18n="fsLabel">Cỡ chữ</span> <b id="fsOut"></b></span>
       <div class="seg">
         <button class="btn small" id="fsDown" type="button" aria-label="Giảm cỡ chữ">A−</button>
         <button class="btn small" id="fsUp" type="button" aria-label="Tăng cỡ chữ">A+</button>
       </div>
     </div>
-    <label class="field"><span>Phông chữ đọc</span>
+    <label class="field"><span data-i18n="readFontLabel">Phông chữ đọc</span>
       <select id="readFont">
         <option value="literata">Literata (có chân, cổ điển)</option>
         <option value="bevietnam">Be Vietnam Pro (không chân)</option>
         <option value="lexend">Lexend (dễ đọc, giảm mỏi mắt)</option>
       </select>
     </label>
-    <label class="field"><span>Bố cục trang</span>
+    <label class="field"><span data-i18n="pageModeLabel">Bố cục trang</span>
       <select id="pageMode">
         <option value="auto">Tự động (1 hoặc 2 trang)</option>
         <option value="single">1 trang rộng (nhiều chữ)</option>
         <option value="spread">2 trang (sách mở)</option>
       </select>
     </label>
-    <label class="field"><span>Giãn dòng <b id="lhOut">1,58</b></span><input id="lhRange" type="range" min="1.35" max="2.2" step="0.05" value="1.58"></label>
+    <label class="field"><span><span data-i18n="lhLabel">Giãn dòng</span> <b id="lhOut">1,58</b></span><input id="lhRange" type="range" min="1.35" max="2.2" step="0.05" value="1.58"></label>
     <div class="subbox tr-box bg-box" id="bgBox">
       <div class="tr-head">
-        <span>Hình nền đọc sách</span>
+        <span data-i18n="bgTitle">Hình nền đọc sách</span>
         <div class="seg">
-          <label class="btn small file-btn" for="bgFile">Chọn ảnh…</label>
+          <label class="btn small file-btn" for="bgFile" data-i18n="bgChoose">Chọn ảnh…</label>
           <input class="sr" id="bgFile" type="file" accept="image/*">
-          <button class="btn small" id="bgClear" type="button">Đặt lại</button>
+          <button class="btn small" id="bgClear" type="button" data-i18n="bgReset">Đặt lại</button>
         </div>
       </div>
       <div class="bg-grid" id="bgGrid" role="radiogroup" aria-label="Chọn hình nền mẫu">
@@ -314,19 +321,19 @@
         <button class="bg-swatch" type="button" data-bg="sunset" title="Hoàng hôn kem ấm"><span>Hoàng hôn</span></button>
         <button class="bg-swatch" type="button" data-bg="night" title="Đêm sao yên tĩnh"><span>Đêm sao</span></button>
       </div>
-      <label class="field"><span>Lớp phủ làm dịu nền <b id="bgDimOut">25%</b></span><input id="bgDim" type="range" min="0" max="85" step="5" value="25"></label>
+      <label class="field"><span><span data-i18n="bgDimLabel">Lớp phủ làm dịu nền</span> <b id="bgDimOut">25%</b></span><input id="bgDim" type="range" min="0" max="85" step="5" value="25"></label>
     </div>
         </section>
 
         <section class="sp-pane sp-settings" id="paneAmb" hidden>
     <div class="subbox tr-box amb-box" id="ambBox">
       <div class="tr-head">
-        <span>Nhạc nền đọc sách (offline)</span>
+        <span data-i18n="ambTitle">Nhạc nền đọc sách (offline)</span>
         <div class="seg">
-          <button class="btn small" id="ambToggle" type="button">Bật nhạc</button>
+          <button class="btn small" id="ambToggle" type="button" data-i18n="ambToggleOn">Bật nhạc</button>
         </div>
       </div>
-      <label class="field"><span>Giai điệu</span>
+      <label class="field"><span data-i18n="ambModeLabel">Giai điệu</span>
         <select id="ambMode">
           <option value="off">Tắt</option>
           <option value="lofi">Piano Lo-Fi êm</option>
@@ -336,47 +343,47 @@
           <option value="night">Đêm yên tĩnh</option>
         </select>
       </label>
-      <label class="field"><span>Âm lượng nền <b id="ambVolOut">35%</b></span><input id="ambVol" type="range" min="0" max="1" step="0.05" value="0.35"></label>
-      <label class="field check"><input type="checkbox" id="ambDuck" checked><span>Tự giảm nhạc nền khi máy đang đọc to</span></label>
+      <label class="field"><span><span data-i18n="ambVolLabel">Âm lượng nền</span> <b id="ambVolOut">35%</b></span><input id="ambVol" type="range" min="0" max="1" step="0.05" value="0.35"></label>
+      <label class="field check"><input type="checkbox" id="ambDuck" checked><span data-i18n="ambDuckLabel">Tự giảm nhạc nền khi máy đang đọc to</span></label>
     </div>
         </section>
 
         <section class="sp-pane sp-settings" id="paneTr" hidden>
     <div class="subbox tr-box" id="trBox">
       <div class="wide tr-head">
-        <span>Dịch sang tiếng Việt</span>
+        <span data-i18n="trTitle">Dịch sang tiếng Việt</span>
         <div class="seg">
-          <button class="btn small" id="openAiFromTr" type="button" title="Mở Trung tâm AI (cấu hình API &amp; model nhỏ)">Trung tâm AI…</button>
-          <button class="btn small" id="exportBtn" type="button" title="Xuất bản dịch chương hiện tại ra tệp .html song ngữ">Xuất chương</button>
-          <button class="btn small" id="trClear" type="button">Xóa cache dịch</button>
+          <button class="btn small" id="openAiFromTr" type="button" data-i18n="openAiFromTr">Trung tâm AI…</button>
+          <button class="btn small" id="exportBtn" type="button" data-i18n="exportBtn">Xuất chương</button>
+          <button class="btn small" id="trClear" type="button" data-i18n="trClear">Xóa cache dịch</button>
         </div>
       </div>
-      <label class="field"><span>Nguồn dịch</span>
+      <label class="field"><span data-i18n="trProviderLabel">Nguồn dịch</span>
         <select id="trProvider">
           <option value="google">Google Dịch (miễn phí)</option>
           <option value="mymemory">MyMemory (miễn phí)</option>
           <option value="ai">API AI / Ollama (cấu hình ở tab AI)</option>
         </select>
       </label>
-      <label class="field"><span>Ngôn ngữ gốc</span><select id="trSource"></select></label>
-      <label class="field"><span>Kiểu hiển thị</span>
+      <label class="field"><span data-i18n="trSourceLabel">Ngôn ngữ gốc</span><select id="trSource"></select></label>
+      <label class="field"><span data-i18n="trModeLabel">Kiểu hiển thị</span>
         <select id="trMode">
           <option value="bilingual">Song ngữ xếp dòng (gốc trên · Việt dưới)</option>
           <option value="side-by-side">Song ngữ side-by-side (trái EN · phải VI)</option>
           <option value="vi">Chỉ tiếng Việt</option>
         </select>
       </label>
-      <label class="field check wide"><input type="checkbox" id="trSpeak" checked><span>Đọc to bản dịch tiếng Việt khi bật dịch</span></label>
+      <label class="field check wide"><input type="checkbox" id="trSpeak" checked><span data-i18n="trSpeakLabel">Đọc to bản dịch tiếng Việt khi bật dịch</span></label>
       <p class="hint wide">Mẹo: <b>bấm đúp vào bất kỳ từ nào</b> trong sách để tra nghĩa tiếng Việt nhanh, nghe phát âm và lưu vào kho từ vựng.</p>
     </div>
         </section>
 
         <section class="sp-pane sp-paste" id="panePaste" hidden>
-          <input type="text" id="pasteName" placeholder="Tên văn bản (không bắt buộc)" aria-label="Tên văn bản">
+          <input type="text" id="pasteName" data-i18n-placeholder="pasteNamePlaceholder" placeholder="Tên văn bản (không bắt buộc)" aria-label="Tên văn bản">
           <textarea id="pasteText" placeholder="Dán nội dung sách hoặc bài viết vào đây. Dòng bắt đầu bằng “Chương 1”, “Phần 2”… sẽ được tách thành chương." aria-label="Nội dung văn bản"></textarea>
           <div class="sheet-actions">
-            <button class="btn" id="pasteClear" type="button">Xóa trắng</button>
-            <button class="btn primary" id="pasteGo" type="button">Đọc văn bản này</button>
+            <button class="btn" id="pasteClear" type="button" data-i18n="pasteClear">Xóa trắng</button>
+            <button class="btn primary" id="pasteGo" type="button" data-i18n="pasteGo">Đọc văn bản này</button>
           </div>
         </section>
 
@@ -384,7 +391,7 @@
           <div class="donate-card">
             <div class="donate-hero">
               <div class="donate-hero-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
-              <p class="donate-lead">Cảm ơn bạn đã dùng <b>Máy đọc ebook</b>! Một ly cà phê nhỏ giúp mình duy trì và phát triển thêm nhiều tính năng mới.</p>
+              <p class="donate-lead" data-i18n-html="donateLeadHtml">Cảm ơn bạn đã dùng <b>Máy đọc ebook</b>! Một ly cà phê nhỏ giúp mình duy trì và phát triển thêm nhiều tính năng mới.</p>
             </div>
 
             <div class="donate-method is-momo">
@@ -392,14 +399,14 @@
                 <div class="donate-brand-badge" aria-hidden="true">M</div>
                 <div class="donate-method-title">
                   <strong>MoMo</strong>
-                  <small>Quét mã QR · VietQR</small>
+                  <small data-i18n="donateMomoSub">Quét mã QR · VietQR</small>
                 </div>
-                <span class="donate-pill">Nhanh</span>
+                <span class="donate-pill" data-i18n="donateFast">Nhanh</span>
               </div>
               <div class="donate-qr-wrap">
                 <img class="donate-qr-img" src="icons/momo-qr.jpg" alt="Mã QR MoMo ủng hộ tác giả">
               </div>
-              <p class="donate-note">Mở ứng dụng MoMo hoặc app ngân hàng hỗ trợ VietQR để quét mã.</p>
+              <p class="donate-note" data-i18n="donateMomoNote">Mở ứng dụng MoMo hoặc app ngân hàng hỗ trợ VietQR để quét mã.</p>
             </div>
 
             <div class="donate-method is-paypal">
@@ -407,18 +414,18 @@
                 <div class="donate-brand-badge" aria-hidden="true">P</div>
                 <div class="donate-method-title">
                   <strong>PayPal</strong>
-                  <small>Chuyển nhanh qua email</small>
+                  <small data-i18n="donatePaypalSub">Chuyển nhanh qua email</small>
                 </div>
-                <span class="donate-pill">Quốc tế</span>
+                <span class="donate-pill" data-i18n="donateIntl">Quốc tế</span>
               </div>
               <div class="donate-email-box">
                 <code id="donatePaypalEmail">thanhhoang26111988@gmail.com</code>
-                <button class="btn small donate-copy-btn" id="donateCopyPaypal" type="button">Chép</button>
+                <button class="btn small donate-copy-btn" id="donateCopyPaypal" type="button" data-i18n="donateCopy">Chép</button>
               </div>
-              <p class="donate-note">Mở PayPal → <b>Send &amp; Request</b> → dán địa chỉ email ở trên.</p>
+              <p class="donate-note" data-i18n-html="donatePaypalNoteHtml">Mở PayPal → <b>Send &amp; Request</b> → dán địa chỉ email ở trên.</p>
             </div>
 
-            <p class="donate-footer">Xin chân thành cảm ơn sự đồng hành của bạn!</p>
+            <p class="donate-footer" data-i18n="donateFooter">Xin chân thành cảm ơn sự đồng hành của bạn!</p>
           </div>
         </section>
       </div>
@@ -427,7 +434,7 @@
 </div>
 
 <!-- Nút thoát chế độ tập trung -->
-<button class="focus-exit btn small" id="focusExit" type="button" hidden>Thoát tập trung (F)</button>
+<button class="focus-exit btn small" id="focusExit" type="button" hidden data-i18n="focusExit">Thoát tập trung (F)</button>
 
 <!-- Tooltip tra từ nhanh (bấm đúp vào từ) -->
 <div class="word-tip" id="wordTip" role="dialog" aria-label="Tra từ nhanh" hidden>
@@ -435,10 +442,10 @@
     <strong id="wtWord"></strong>
     <button class="wt-close" id="wtClose" type="button" aria-label="Đóng">×</button>
   </div>
-  <p class="wt-mean" id="wtMean">Đang dịch…</p>
+  <p class="wt-mean" id="wtMean" data-i18n="wtTranslating">Đang dịch…</p>
   <div class="wt-actions">
-    <button class="btn small" id="wtSpeak" type="button">Nghe</button>
-    <button class="btn small primary" id="wtSave" type="button">Lưu từ</button>
+    <button class="btn small" id="wtSpeak" type="button" data-i18n="wtSpeak">Nghe</button>
+    <button class="btn small primary" id="wtSave" type="button" data-i18n="wtSave">Lưu từ</button>
   </div>
 </div>
 
@@ -459,12 +466,12 @@
         <button class="ic" id="nextP" type="button" aria-label="Trang sau" title="Trang sau (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
         <button class="ic" id="nextCh" type="button" aria-label="Chương sau" title="Chương sau (Shift + →)"><svg viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5v14l10-7z"/></svg></button>
       </div>
-      <button class="btn small r" id="setBtn" type="button" aria-expanded="false" aria-controls="sidePanel">Tùy chỉnh</button>
+      <button class="btn small r" id="setBtn" type="button" aria-expanded="false" aria-controls="sidePanel" data-i18n="setBtn">Tùy chỉnh</button>
     </div>
     <div class="status" id="status"></div>
   </div>
 </section>
-<div class="drop" id="drop" hidden>Thả tệp ebook vào đây để mở</div>
+<div class="drop" id="drop" hidden data-i18n="dropHint">Thả tệp ebook vào đây để mở</div>
 
 <script src="jszip.min.js"></script>
 <script src="library.js"></script>
@@ -474,6 +481,7 @@
 <script src="formats.js"></script>
 <script src="ambient.js"></script>
 <script src="podcast.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

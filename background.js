@@ -22,7 +22,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: 'read-selection',
-      title: 'Đọc đoạn này trong Máy đọc ebook',
+      title: chrome.i18n.getMessage('contextReadSelection') || 'Đọc đoạn này trong Máy đọc ebook',
       contexts: ['selection']
     });
   });
@@ -30,9 +30,10 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'read-selection' || !info.selectionText) return;
+  const fallbackTitle = chrome.i18n.getMessage('webTextFallback') || 'Văn bản từ web';
   const payload = {
     text: info.selectionText,
-    title: (tab && tab.title ? tab.title.slice(0, 80) : 'Văn bản từ web'),
+    title: (tab && tab.title ? tab.title.slice(0, 80) : fallbackTitle),
     url: (tab && tab.url) || '',
     at: Date.now()
   };

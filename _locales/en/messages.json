@@ -1,0 +1,22 @@
+{
+  "extName": {
+    "message": "Ebook Reader",
+    "description": "Extension name"
+  },
+  "extDesc": {
+    "message": "Multi-format ebook reader (PDF, EPUB, DOCX, TXT, MD...) with EN-VI side-by-side translation, offline TTS, music & 2-voice podcast.",
+    "description": "Extension description"
+  },
+  "actionTitle": {
+    "message": "Open Ebook Reader",
+    "description": "Chrome toolbar button tooltip"
+  },
+  "contextReadSelection": {
+    "message": "Read selection in Ebook Reader",
+    "description": "Context menu item title"
+  },
+  "webTextFallback": {
+    "message": "Web selection",
+    "description": "Fallback title for selected text from a web page"
+  }
+}
