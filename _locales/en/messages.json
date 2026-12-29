@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extDesc": {
-    "message": "Multi-format ebook reader (PDF, EPUB, DOCX, TXT, MD...) with EN-VI side-by-side translation, offline TTS, music & 2-voice podcast.",
+    "message": "Read ebooks in your browser with multi-language translation, side-by-side mode, offline TTS, ambient music, and 2-voice podcasts.",
     "description": "Extension description"
   },
   "actionTitle": {

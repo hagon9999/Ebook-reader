@@ -161,7 +161,7 @@
       ambVolLabel: 'Âm lượng nền',
       ambDuckLabel: 'Tự giảm nhạc nền khi máy đang đọc to',
 
-      trTitle: 'Dịch sang tiếng Việt',
+      trTitle: 'Dịch văn bản',
       openAiFromTr: 'Trung tâm AI…',
       exportBtn: 'Xuất chương',
       trClear: 'Xóa cache dịch',
@@ -170,12 +170,13 @@
       trProvMyMemory: 'MyMemory (miễn phí)',
       trProvAi: 'API AI / Ollama (cấu hình ở tab AI)',
       trSourceLabel: 'Ngôn ngữ gốc',
+      trTargetLabel: 'Ngôn ngữ đích',
       trModeLabel: 'Kiểu hiển thị',
-      trModeBilingual: 'Song ngữ xếp dòng (gốc trên · Việt dưới)',
-      trModeSbs: 'Song ngữ side-by-side (trái EN · phải VI)',
-      trModeVi: 'Chỉ tiếng Việt',
-      trSpeakLabel: 'Đọc to bản dịch tiếng Việt khi bật dịch',
-      trHintHtml: 'Mẹo: <b>bấm đúp vào bất kỳ từ nào</b> trong sách để tra nghĩa tiếng Việt nhanh, nghe phát âm và lưu vào kho từ vựng.',
+      trModeBilingual: 'Song ngữ xếp dòng (gốc trên · bản dịch dưới)',
+      trModeSbs: 'Song ngữ side-by-side (trái gốc · phải dịch)',
+      trModeVi: 'Chỉ hiện bản dịch',
+      trSpeakLabel: 'Đọc to bản dịch khi bật dịch',
+      trHintHtml: 'Mẹo: <b>bấm đúp vào bất kỳ từ nào</b> trong sách để tra nghĩa nhanh, nghe phát âm và lưu vào kho từ vựng.',
 
       pasteNamePlaceholder: 'Tên văn bản (không bắt buộc)',
       pasteTextPlaceholder: 'Dán nội dung sách hoặc bài viết vào đây. Dòng bắt đầu bằng “Chương 1”, “Phần 2”… sẽ được tách thành chương.',
@@ -358,7 +359,7 @@
       ambVolLabel: 'Background volume',
       ambDuckLabel: 'Lower music volume while reading aloud',
 
-      trTitle: 'Translate to Vietnamese',
+      trTitle: 'Translate',
       openAiFromTr: 'AI Hub…',
       exportBtn: 'Export',
       trClear: 'Clear cache',
@@ -367,11 +368,12 @@
       trProvMyMemory: 'MyMemory (free)',
       trProvAi: 'AI API / Ollama (configure in AI tab)',
       trSourceLabel: 'Source language',
+      trTargetLabel: 'Target language',
       trModeLabel: 'Display mode',
-      trModeBilingual: 'Stacked bilingual (orig top · VI bottom)',
-      trModeSbs: 'Side-by-side (EN left · VI right)',
-      trModeVi: 'Vietnamese only',
-      trSpeakLabel: 'Read Vietnamese translation aloud when enabled',
+      trModeBilingual: 'Stacked bilingual (orig top · translation bottom)',
+      trModeSbs: 'Side-by-side (Original · Translation)',
+      trModeVi: 'Translation only',
+      trSpeakLabel: 'Read translation aloud when enabled',
       trHintHtml: 'Tip: <b>double-click any word</b> in the book for quick Vietnamese lookup, pronunciation, and saving to vocabulary.',
 
       pasteNamePlaceholder: 'Title (optional)',
@@ -402,18 +404,18 @@
     }
   };
 
-  var activeLang = 'vi';
+  var activeLang = 'en';
 
   function resolve(choice) {
     if (choice === 'vi' || choice === 'en') return choice;
-    var nav = (navigator.language || navigator.userLanguage || 'vi').toLowerCase();
+    var nav = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
     return nav.indexOf('vi') === 0 ? 'vi' : 'en';
   }
 
   function t(key, vars) {
-    var langDict = DICT[activeLang] || DICT.vi;
+    var langDict = DICT[activeLang] || DICT.en;
     var str = langDict[key];
-    if (str == null) str = DICT.vi[key];
+    if (str == null) str = DICT.en[key];
     if (str == null) return key;
     if (vars) {
       Object.keys(vars).forEach(function (k) {

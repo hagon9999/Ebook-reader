@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,8 +13,8 @@
 <div class="wrap">
   <header class="top" id="topBar">
     <div class="brand">
-      <div class="brand-meta"><small data-i18n="readingNow">Đang đọc</small><span class="ver-badge" id="appVer" data-i18n-title="verTitle" title="Phiên bản hiện tại">v1.10.3</span></div>
-      <h1 id="bookTitle" data-i18n="appName">Máy đọc ebook</h1>
+      <div class="brand-meta"><small data-i18n="readingNow">Reading</small><span class="ver-badge" id="appVer" data-i18n-title="verTitle" title="Current version">v1.11.0</span></div>
+      <h1 id="bookTitle" data-i18n="appName">Ebook Reader</h1>
     </div>
     <div class="actions">
       <button class="btn icon-only" id="ambBtn" type="button" aria-pressed="false" aria-label="Nhạc nền đọc sách" title="Bật/tắt nhạc nền dịu nhẹ"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
@@ -23,8 +23,8 @@
       <button class="btn icon-only" id="searchBtn" type="button" aria-label="Tìm trong sách" title="Tìm kiếm toàn sách (Ctrl+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <button class="btn icon-only" id="bmBtn" type="button" aria-label="Đánh dấu câu đang đọc" title="Đánh dấu câu hiện tại (Bookmark)"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
       <button class="btn" id="libBtn" type="button" title="Tủ sách cá nhân & Từ vựng đã lưu"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span data-i18n="libBtn">Tủ sách</span></button>
-      <button class="btn" id="trBtn" type="button" aria-pressed="false" title="Bật/tắt dịch trang sang tiếng Việt"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span data-i18n="trBtn">Dịch VI</span></button>
-      <button class="btn sbs-quick-btn" id="trSbsBtn" type="button" aria-pressed="false" title="Chế độ song ngữ side-by-side (trái EN · phải VI)">EN | VI</button>
+      <button class="btn" id="trBtn" type="button" aria-pressed="false" title="Toggle translation"><svg viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg><span data-i18n="trBtn">Translate</span></button>
+      <button class="btn sbs-quick-btn" id="trSbsBtn" type="button" aria-pressed="false" title="Side-by-side bilingual mode">EN | VI</button>
       <button class="btn" id="tocBtn" type="button"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i18n="tocBtn">Mục lục</span></button>
       <label class="btn primary file-btn" for="file"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="openEbook">Mở ebook</span></label>
       <input class="sr" id="file" type="file" accept=".pdf,.epub,.docx,.odt,.fb2,.rtf,.txt,.text,.md,.markdown,.html,.htm,.xhtml,.log,.srt,.vtt,.csv,.tsv,.json,.zip,application/pdf,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,application/rtf,application/zip,text/plain,text/html,text/markdown,text/csv,application/json">
@@ -40,7 +40,7 @@
   <div class="stage" id="stage">
     <button class="edge" id="edgePrev" type="button" aria-label="Lật về trang trước" title="Trang trước (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="book" id="book">
-      <div class="sbs-head" id="sbsHead" aria-hidden="true"><span data-i18n="sbsOrig">Bản gốc (EN)</span><span data-i18n="sbsVi">Tiếng Việt (VI)</span></div>
+      <div class="sbs-head" id="sbsHead" aria-hidden="true"><span id="sbsHeadSrc">Original</span><span id="sbsHeadDst">Translation</span></div>
       <div class="view" id="view"><article class="flow" id="reader"></article></div>
       <div class="folio" id="folio"></div>
     </div>
@@ -279,7 +279,7 @@
     </label>
     <label class="field check" style="grid-column:1/-1"><input type="checkbox" id="autoRead" checked><span data-i18n="autoReadLabel">Tự đọc to khi lật sang trang mới</span></label>
     <p class="notice warn" id="voiceNote" hidden style="grid-column:1/-1;margin:0"></p>
-          <div class="sp-ver" id="settingsVer">Máy đọc ebook · Phiên bản v1.10.3</div>
+          <div class="sp-ver" id="settingsVer">Ebook Reader · Version v1.11.0</div>
         </section>
 
         <section class="sp-pane sp-settings" id="paneLook" hidden>
@@ -365,8 +365,9 @@
           <option value="ai">API AI / Ollama (cấu hình ở tab AI)</option>
         </select>
       </label>
-      <label class="field"><span data-i18n="trSourceLabel">Ngôn ngữ gốc</span><select id="trSource"></select></label>
-      <label class="field"><span data-i18n="trModeLabel">Kiểu hiển thị</span>
+      <label class="field"><span data-i18n="trSourceLabel">Source language</span><select id="trSource"></select></label>
+      <label class="field"><span data-i18n="trTargetLabel">Target language</span><select id="trTarget"></select></label>
+      <label class="field"><span data-i18n="trModeLabel">Display mode</span>
         <select id="trMode">
           <option value="bilingual">Song ngữ xếp dòng (gốc trên · Việt dưới)</option>
           <option value="side-by-side">Song ngữ side-by-side (trái EN · phải VI)</option>

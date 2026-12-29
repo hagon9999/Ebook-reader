@@ -9,24 +9,111 @@
 (function () {
   'use strict';
 
-  var LANGUAGES = [
-    { code: 'auto', name: 'Tự nhận diện' },
-    { code: 'en', name: 'Tiếng Anh (English)' },
-    { code: 'ja', name: 'Tiếng Nhật (日本語)' },
-    { code: 'ko', name: 'Tiếng Hàn (한국어)' },
-    { code: 'zh-CN', name: 'Tiếng Trung giản thể (中文)' },
-    { code: 'zh-TW', name: 'Tiếng Trung phồn thể (繁體)' },
-    { code: 'fr', name: 'Tiếng Pháp (Français)' },
-    { code: 'de', name: 'Tiếng Đức (Deutsch)' },
-    { code: 'es', name: 'Tiếng Tây Ban Nha (Español)' },
-    { code: 'ru', name: 'Tiếng Nga (Русский)' }
-  ];
+  var CORE_LANGS = ['en', 'vi', 'zh-CN', 'zh-TW', 'ja', 'ko', 'fr', 'de', 'es', 'pt', 'it', 'ru', 'th', 'id'];
+
+  var LANG_FALLBACK_NAMES = {
+    auto: 'Auto-detect',
+    en: 'English',
+    vi: 'Tiếng Việt (Vietnamese)',
+    'zh-CN': '中文 (Chinese Simplified)',
+    'zh-TW': '繁體中文 (Chinese Traditional)',
+    ja: '日本語 (Japanese)',
+    ko: '한국어 (Korean)',
+    fr: 'Français (French)',
+    de: 'Deutsch (German)',
+    es: 'Español (Spanish)',
+    pt: 'Português (Portuguese)',
+    it: 'Italiano (Italian)',
+    ru: 'Русский (Russian)',
+    th: 'ไทย (Thai)',
+    id: 'Bahasa Indonesia'
+  };
+
+  function normalizeLangCode(raw) {
+    if (!raw) return '';
+    var c = String(raw).trim().replace(/_/g, '-');
+    var lower = c.toLowerCase();
+    if (lower === 'auto') return 'auto';
+    if (lower === 'zh-cn' || lower === 'zh-hans' || lower === 'zh-sg' || lower === 'zh') return 'zh-CN';
+    if (lower === 'zh-tw' || lower === 'zh-hant' || lower === 'zh-hk') return 'zh-TW';
+    if (lower.indexOf('-') > 0) return lower.split('-')[0];
+    return lower;
+  }
+
+  function displayLangName(code, uiLang) {
+    if (code === 'auto') return uiLang === 'vi' ? 'Tự nhận diện' : 'Auto-detect';
+    try {
+      if (typeof Intl !== 'undefined' && Intl.DisplayNames) {
+        var dn = new Intl.DisplayNames([uiLang === 'vi' ? 'vi' : 'en'], { type: 'language' });
+        var name = dn.of(code);
+        if (name && name.toLowerCase() !== code.toLowerCase()) {
+          return name + ' (' + code.toUpperCase() + ')';
+        }
+      }
+    } catch (e) {}
+    return LANG_FALLBACK_NAMES[code] || code.toUpperCase();
+  }
+
+  function langShortCode(code) {
+    var norm = normalizeLangCode(code);
+    if (!norm || norm === 'auto') return 'ORIG';
+    if (norm === 'zh-CN') return 'ZH';
+    if (norm === 'zh-TW') return 'ZHT';
+    return norm.toUpperCase().slice(0, 3);
+  }
+
+  function collectDeviceLanguages() {
+    var seen = new Set();
+    var out = [];
+    function add(raw) {
+      var code = normalizeLangCode(raw);
+      if (!code || code === 'auto' || seen.has(code)) return;
+      if (!/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(code)) return;
+      seen.add(code);
+      out.push(code);
+    }
+
+    // 1. Ngôn ngữ hệ thống / trình duyệt
+    if (Array.isArray(navigator.languages)) {
+      navigator.languages.forEach(add);
+    }
+    if (navigator.language) add(navigator.language);
+
+    // 2. Ngôn ngữ từ giọng đọc có sẵn trên máy (Web Speech API)
+    try {
+      if (window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
+        var voices = window.speechSynthesis.getVoices() || [];
+        voices.forEach(function (v) { if (v && v.lang) add(v.lang); });
+      }
+    } catch (e) {}
+
+    // 3. Nhóm ngôn ngữ phổ biến tối thiểu làm dự phòng
+    CORE_LANGS.forEach(add);
+    return out;
+  }
+
+  function getTargetLanguages(uiLang) {
+    var codes = collectDeviceLanguages();
+    return codes.map(function (c) {
+      return { code: c, name: displayLangName(c, uiLang) };
+    });
+  }
+
+  function getSourceLanguages(uiLang) {
+    var list = [{ code: 'auto', name: displayLangName('auto', uiLang) }];
+    collectDeviceLanguages().forEach(function (c) {
+      list.push({ code: c, name: displayLangName(c, uiLang) });
+    });
+    return list;
+  }
+
+  var LANGUAGES = getSourceLanguages('en');
 
   var memCache = new Map();
   var CACHE_LIMIT = 2000;
 
-  function cacheKey(provider, src, text) {
-    return provider + '|' + (src || 'auto') + '|' + text;
+  function cacheKey(provider, src, target, text) {
+    return provider + '|' + (src || 'auto') + '>' + (target || 'vi') + '|' + text;
   }
 
   function cacheGet(key) {
@@ -42,36 +129,40 @@
   }
 
   /* ---------- Google Dịch miễn phí ---------- */
-  function googleTranslate(text, src) {
+  function googleTranslate(text, src, target) {
     var sl = src || 'auto';
+    var tl = target || 'en';
     var url = 'https://translate.googleapis.com/translate_a/single?client=gtx'
       + '&sl=' + encodeURIComponent(sl)
-      + '&tl=vi&dt=t&q=' + encodeURIComponent(text);
+      + '&tl=' + encodeURIComponent(tl)
+      + '&dt=t&q=' + encodeURIComponent(text);
     return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error('Google Dịch trả về lỗi HTTP ' + r.status);
+      if (!r.ok) throw new Error('Google Translate HTTP ' + r.status);
       return r.json();
     }).then(function (data) {
       if (!data || !Array.isArray(data[0])) {
-        throw new Error('Phản hồi Google Dịch không hợp lệ.');
+        throw new Error('Invalid Google Translate response.');
       }
       var out = data[0].map(function (part) { return part && part[0] ? part[0] : ''; }).join('').trim();
-      if (!out) throw new Error('Không có nội dung bản dịch.');
+      if (!out) throw new Error('Empty translation result.');
       return out;
     });
   }
 
   /* ---------- MyMemory API miễn phí ---------- */
-  function myMemoryTranslate(text, src) {
-    var sl = !src || src === 'auto' ? 'en' : src;
-    var pair = sl + '|vi';
+  function myMemoryTranslate(text, src, target) {
+    var tl = target || 'en';
+    var sl = (!src || src === 'auto') ? (tl === 'en' ? 'vi' : 'en') : src;
+    if (sl === tl) return Promise.resolve(text);
+    var pair = sl + '|' + tl;
     var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text)
       + '&langpair=' + encodeURIComponent(pair);
     return fetch(url).then(function (r) {
-      if (!r.ok) throw new Error('MyMemory trả về lỗi HTTP ' + r.status);
+      if (!r.ok) throw new Error('MyMemory HTTP ' + r.status);
       return r.json();
     }).then(function (data) {
       var out = data && data.responseData && data.responseData.translatedText;
-      if (!out) throw new Error('MyMemory không trả về bản dịch.');
+      if (!out) throw new Error('Empty MyMemory response.');
       return out.trim();
     });
   }
@@ -94,21 +185,22 @@
     }).then(function (r) {
       if (!r.ok) {
         return r.text().then(function (t) {
-          throw new Error('API trả về lỗi ' + r.status + ': ' + t.slice(0, 140));
+          throw new Error('API error ' + r.status + ': ' + t.slice(0, 140));
         });
       }
       return r.json();
     }).then(function (data) {
       var out = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      if (!out) throw new Error('API AI không trả về nội dung.');
+      if (!out) throw new Error('AI API returned empty content.');
       return out.trim();
     });
   }
 
-  function aiTranslate(text, src, opts) {
-    var srcLabel = src && src !== 'auto' ? src : 'ngôn ngữ gốc';
-    var sysPrompt = 'Bạn là dịch giả sách văn học chuyên nghiệp. Hãy dịch chính xác, tự nhiên, đúng văn phong đọc sách từ '
-      + srcLabel + ' sang tiếng Việt. Chỉ trả về bản dịch tiếng Việt, không giải thích thêm.';
+  function aiTranslate(text, src, target, opts) {
+    var srcLabel = src && src !== 'auto' ? src : 'the source language';
+    var tgtName = displayLangName(target || 'en', 'en');
+    var sysPrompt = 'You are a professional literary translator. Translate accurately and naturally from '
+      + srcLabel + ' into ' + tgtName + '. Return ONLY the translated text without explanations.';
     return aiChat([
       { role: 'system', content: sysPrompt },
       { role: 'user', content: text }
@@ -117,12 +209,15 @@
 
   function summarize(text, title, opts) {
     if (!opts || (!opts.trApiKey && !opts.trApiBase)) {
-      return Promise.reject(new Error('Chưa cấu hình API AI để tóm tắt. Mở Tùy chỉnh > Dịch sang tiếng Việt, nhập Địa chỉ/Khóa API AI (OpenAI, Gemini, DeepSeek hoặc Ollama local).'));
+      return Promise.reject(new Error('AI API is not configured. Open AI Hub and enter your API Base URL / Key (OpenAI, Gemini, DeepSeek, or local Ollama).'));
     }
     var snippet = String(text || '').trim().slice(0, 12000);
-    if (!snippet) return Promise.reject(new Error('Chưa có nội dung để tóm tắt.'));
-    var sysPrompt = 'Bạn là trợ lý đọc sách. Hãy tóm tắt ngắn gọn bằng tiếng Việt (3–5 ý chính, dưới 180 từ) để người đọc nhớ lại bối cảnh câu chuyện hoặc ý chính vừa đọc. Không thêm lời mở đầu rườm rà.';
-    var userMsg = (title ? 'Tiêu đề: ' + title + '\n\n' : '') + snippet;
+    if (!snippet) return Promise.reject(new Error('No content to summarize.'));
+    var outLang = (opts && (opts.uiLang === 'vi' ? 'vi' : 'en')) || 'en';
+    var sysPrompt = outLang === 'vi'
+      ? 'Bạn là trợ lý đọc sách. Hãy tóm tắt ngắn gọn bằng tiếng Việt (3–5 ý chính, dưới 180 từ) để người đọc nhớ lại bối cảnh câu chuyện hoặc ý chính vừa đọc. Không thêm lời mở đầu rườm rà.'
+      : 'You are a reading assistant. Summarize concisely in English (3–5 key points, under 180 words) so the reader can recall the core context. No filler intro.';
+    var userMsg = (title ? (outLang === 'vi' ? 'Tiêu đề: ' : 'Title: ') + title + '\n\n' : '') + snippet;
     return aiChat([
       { role: 'system', content: sysPrompt },
       { role: 'user', content: userMsg }
@@ -278,14 +373,18 @@
     if (!clean) return Promise.resolve('');
     var provider = (opts && opts.trProvider) || 'google';
     var src = (opts && opts.trSource) || 'auto';
-    var key = cacheKey(provider, src, clean);
+    var target = (opts && opts.trTarget) || 'en';
+    if (src !== 'auto' && normalizeLangCode(src) === normalizeLangCode(target)) {
+      return Promise.resolve(clean);
+    }
+    var key = cacheKey(provider, src, target, clean);
     var cached = cacheGet(key);
     if (cached !== null) return Promise.resolve(cached);
 
     var job;
-    if (provider === 'mymemory') job = myMemoryTranslate(clean, src);
-    else if (provider === 'ai') job = aiTranslate(clean, src, opts);
-    else job = googleTranslate(clean, src);
+    if (provider === 'mymemory') job = myMemoryTranslate(clean, src, target);
+    else if (provider === 'ai') job = aiTranslate(clean, src, target, opts);
+    else job = googleTranslate(clean, src, target);
 
     return job.then(function (res) {
       cacheSet(key, res);
@@ -299,6 +398,10 @@
 
   window.Translator = {
     languages: LANGUAGES,
+    getSourceLanguages: getSourceLanguages,
+    getTargetLanguages: getTargetLanguages,
+    displayLangName: displayLangName,
+    langShortCode: langShortCode,
     translate: translateText,
     summarize: summarize,
     summarizeOffline: summarizeOffline,

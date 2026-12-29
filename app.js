@@ -24,7 +24,7 @@
   };
 
   var DEFAULT_SETTINGS = {
-    uiLang: 'auto',
+    uiLang: 'en',
     engine: 'web',
     voiceURI: '',
     piperVoiceId: (window.TTS && TTS.builtinVoices && TTS.builtinVoices[0] ? TTS.builtinVoices[0].id : ''),
@@ -40,6 +40,7 @@
     autoRead: true,
     trProvider: 'google',
     trSource: 'auto',
+    trTarget: (/^vi/i.test(navigator.language || '') ? 'vi' : 'en'),
     trMode: 'bilingual',
     trApiBase: 'https://api.openai.com/v1',
     trApiKey: '',
@@ -856,16 +857,43 @@
 
   /* ---------- Translation ---------- */
   function fillTrLanguages() {
+    var uiLang = (window.I18N && I18N.getLang) ? I18N.getLang() : 'en';
     var sel = $('trSource');
-    sel.innerHTML = '';
-    var langs = (window.Translator && Translator.languages) || [{ code: 'auto', name: 'Tự nhận diện' }];
-    langs.forEach(function (l) {
-      var opt = document.createElement('option');
-      opt.value = l.code;
-      opt.textContent = l.name;
-      sel.appendChild(opt);
-    });
-    sel.value = settings.trSource || 'auto';
+    if (sel) {
+      sel.innerHTML = '';
+      var srcLangs = (window.Translator && Translator.getSourceLanguages)
+        ? Translator.getSourceLanguages(uiLang)
+        : ((window.Translator && Translator.languages) || [{ code: 'auto', name: 'Auto-detect' }]);
+      srcLangs.forEach(function (l) {
+        var opt = document.createElement('option');
+        opt.value = l.code;
+        opt.textContent = l.name;
+        sel.appendChild(opt);
+      });
+      sel.value = settings.trSource || 'auto';
+      if (!sel.value) sel.value = 'auto';
+    }
+
+    var tgtSel = $('trTarget');
+    if (tgtSel) {
+      tgtSel.innerHTML = '';
+      var tgtLangs = (window.Translator && Translator.getTargetLanguages)
+        ? Translator.getTargetLanguages(uiLang)
+        : [{ code: 'en', name: 'English (EN)' }, { code: 'vi', name: 'Tiếng Việt (VI)' }];
+      tgtLangs.forEach(function (l) {
+        var opt = document.createElement('option');
+        opt.value = l.code;
+        opt.textContent = l.name;
+        tgtSel.appendChild(opt);
+      });
+      var want = settings.trTarget || (/^vi/i.test(navigator.language || '') ? 'vi' : 'en');
+      tgtSel.value = want;
+      if (!tgtSel.value && tgtLangs.length) {
+        tgtSel.value = tgtLangs[0].code;
+        settings.trTarget = tgtLangs[0].code;
+      }
+    }
+    syncTrButtons();
   }
 
   function getTrKey(ci, si) {
@@ -976,16 +1004,34 @@
   }
 
   function syncTrButtons() {
+    var srcCode = (window.Translator && Translator.langShortCode) ? Translator.langShortCode(settings.trSource || 'auto') : 'SRC';
+    var tgtCode = (window.Translator && Translator.langShortCode) ? Translator.langShortCode(settings.trTarget || 'en') : 'EN';
+    var uiLang = (window.I18N && I18N.getLang) ? I18N.getLang() : 'en';
     var trBtn = $('trBtn');
     if (trBtn) {
       trBtn.classList.toggle('active', trEnabled);
       trBtn.setAttribute('aria-pressed', trEnabled ? 'true' : 'false');
+      var lbl = trBtn.querySelector('[data-i18n="trBtn"]') || trBtn.querySelector('span');
+      if (lbl) lbl.textContent = (uiLang === 'vi' ? 'Dịch ' : 'Translate ') + tgtCode;
     }
     var sbsBtn = $('trSbsBtn');
     if (sbsBtn) {
       var isSbs = trEnabled && settings.trMode === 'side-by-side';
       sbsBtn.classList.toggle('active', isSbs);
       sbsBtn.setAttribute('aria-pressed', isSbs ? 'true' : 'false');
+      sbsBtn.textContent = (srcCode === 'ORIG' ? 'SRC' : srcCode) + ' | ' + tgtCode;
+    }
+    var hSrc = $('sbsHeadSrc');
+    var hDst = $('sbsHeadDst');
+    if (hSrc) {
+      var srcLabel = (settings.trSource && settings.trSource !== 'auto') ? srcCode : (uiLang === 'vi' ? 'Gốc' : 'Orig');
+      hSrc.textContent = (uiLang === 'vi' ? 'Bản gốc (' : 'Original (') + srcLabel + ')';
+    }
+    if (hDst) {
+      var dstName = (window.Translator && Translator.displayLangName)
+        ? Translator.displayLangName(settings.trTarget || 'en', uiLang)
+        : tgtCode;
+      hDst.textContent = dstName;
     }
   }
 
@@ -2124,7 +2170,21 @@
     $('trSource').addEventListener('change', function () {
       settings.trSource = this.value;
       saveSettings();
+      trMap.clear();
+      syncTrButtons();
+      refreshTranslationMode();
+      if (trEnabled) applyTranslationToChapter(++trEpoch);
     });
+    if ($('trTarget')) {
+      $('trTarget').addEventListener('change', function () {
+        settings.trTarget = this.value;
+        saveSettings();
+        trMap.clear();
+        syncTrButtons();
+        refreshTranslationMode();
+        if (trEnabled) applyTranslationToChapter(++trEpoch);
+      });
+    }
     if ($('uiLang')) {
       $('uiLang').addEventListener('change', function () {
         settings.uiLang = this.value;
@@ -2132,6 +2192,7 @@
         if (window.I18N) {
           I18N.setLang(settings.uiLang);
           if (activePanel && $('spTitle')) $('spTitle').textContent = I18N.t('panel_' + activePanel);
+          fillTrLanguages();
           showAppVersion();
           toast(I18N.t('langChangedToast'));
         }
@@ -2208,7 +2269,7 @@
   }
 
   function showAppVersion() {
-    var ver = '1.10.3';
+    var ver = '1.11.0';
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
         var m = chrome.runtime.getManifest();
